@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TANGLE_TITLE__</title>
+<meta name="claude:search" content="Tangle report for a codebase. It gives a tangle score from 1 to 10 for the import cycles and the imports to cut to break them. As context that is not in the score, it shows the dependencies that point against the module order and how far a change can spread. Shows file strips with reference curves, a module dependency matrix, a radial bundle, layer arcs, a hotspot treemap, a trend over commits, and tables of worst files and suggested cuts. Dark navy page with coral and amber marks. Also called a spaghetti report, dependency report or architecture health check.">
+<style>
+/* layout: summary tiles first, then one card per view in a single column; one dark world, no external assets */
+:root{--bg:#070b16;--panel:#0e1526;--line:#1e2a45;--ink:#dfe6f5;--mute:#8492b0;--legal:#6f8fbf;--amber:#f2b84b;--bad:#ff6b57;--ok:#4fd1a5;
+--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;--sans:system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.45}
+h1,h2{text-wrap:balance;margin:0}
+canvas{display:block}
+summary:focus-visible,canvas:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:820px;margin:0 auto;padding:0 16px}
+.top{padding-top:20px}
+.top h1{font-size:22px;font-weight:600}
+.top p{color:var(--mute);margin:6px 0 0;max-width:65ch}
+.tag{display:inline-block;font:500 11px var(--mono);color:var(--amber);border:1px solid var(--line);border-radius:3px;padding:1px 6px;margin-bottom:8px}
+.hero{margin:16px 0 0;background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--lv);border-radius:6px;padding:16px;display:grid;gap:14px}
+.hero-top{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.big{font:600 64px/1 var(--mono);color:var(--lv);font-variant-numeric:tabular-nums}
+.big small{font-size:22px;font-weight:400;color:var(--mute)}
+.verdict{flex:1;min-width:150px}
+.verdict b{display:block;font-size:20px;font-weight:600;text-transform:capitalize}
+.verdict span{display:block;color:var(--mute);font-size:13px}
+.scale{display:grid;grid-template-columns:repeat(9,1fr);gap:3px}
+.scale i{height:10px;border-radius:2px;background:var(--line)}
+.scale-l{display:flex;justify-content:space-between;font:400 11px var(--mono);color:var(--mute);margin-top:4px}
+.parts{display:grid;gap:7px;font-size:13px}
+.part{display:grid;grid-template-columns:minmax(0,1fr) 90px 54px;gap:10px;align-items:center}
+.part u{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden;text-decoration:none}
+.part u s{display:block;height:100%;background:var(--lv);text-decoration:none}
+.part em{font:400 12px var(--mono);font-style:normal;color:var(--mute);text-align:right}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:16px 0 4px}
+.stat{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--ok);border-radius:4px;padding:8px 10px;min-width:0}
+.stat b{display:block;font:500 20px var(--mono);font-variant-numeric:tabular-nums}
+.stat span{display:block;font-size:12px;color:var(--mute);line-height:1.25}
+.stat.warn{border-left-color:var(--amber)}.stat.crit{border-left-color:var(--bad)}
+main{display:grid;gap:18px;padding-top:14px;padding-bottom:40px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;min-width:0}
+.card h2{font-size:17px;font-weight:600;display:flex;gap:10px;align-items:baseline}
+.card h2 i{font:500 13px var(--mono);font-style:normal;color:var(--bg);background:var(--ink);border-radius:3px;padding:0 6px}
+.how{color:var(--mute);margin:6px 0 10px;max-width:65ch}
+.scroll{overflow-x:auto}
+.info{font:400 12px var(--mono);color:var(--ink);min-height:34px;margin:8px 0 0;overflow-wrap:anywhere}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;font:400 11px var(--mono);color:var(--mute)}
+.key span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle;background:var(--c)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{font:500 11px var(--mono);color:var(--mute);text-align:right;padding:4px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;vertical-align:top}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+td:first-child{font:400 12px var(--mono);overflow-wrap:anywhere;min-width:180px}
+@media (max-width:480px){td:first-child{min-width:120px}th,td{padding:4px 4px}}
+details{border-top:1px solid var(--line);padding:8px 0}
+details summary{cursor:pointer;font-weight:500}
+details ul{margin:8px 0 0;padding-left:18px;font:400 12px var(--mono);overflow-wrap:anywhere}
+details li{margin:2px 0}
+.cut{color:var(--bad)}
+.none{color:var(--mute);margin:8px 0 0}
+.more{color:var(--mute);font:400 12px var(--mono);margin:6px 0 0}
+.warns{margin:14px 0 0;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--amber);border-radius:4px;padding:8px 12px;font-size:13px}
+.warns b{font-weight:600}
+.warns ul{margin:4px 0 0;padding-left:18px}
+.warns li{margin:2px 0;overflow-wrap:anywhere}
+.verdict .conf{display:inline-block;font:500 11px var(--mono);border:1px solid var(--line);border-radius:3px;padding:0 6px;margin-left:6px;text-transform:none;vertical-align:middle}
+.verdict .conf.low{color:var(--bad)}.verdict .conf.medium{color:var(--amber)}.verdict .conf.high{color:var(--ok)}
+td,li,.info,summary{unicode-bidi:isolate}
+</style>
+</head>
+<body>
+<header class="wrap top">
+  <span class="tag" id="tag"></span>
+  <h1 id="title"></h1>
+  <p id="lede"></p>
+  <section class="hero" id="hero" aria-label="Tangle score">
+    <div class="hero-top"><div class="big"><span id="score"></span><small>/10</small></div>
+      <div class="verdict"><b id="verdict"></b><span id="was"></span></div></div>
+    <div><div class="scale" id="scale"></div><div class="scale-l"><span>1 clean</span><span>10 spaghetti</span></div></div>
+    <div class="parts" id="parts"></div>
+  </section>
+  <div class="warns" id="warns" hidden><b>Read these first</b><ul></ul></div>
+  <div class="stats" id="stats"></div>
+</header>
+
+<main class="wrap">
+  <div class="key" aria-label="Colour key">
+    <span style="--c:var(--legal)">allowed dependency</span>
+    <span style="--c:var(--amber)">points against the module order</span>
+    <span style="--c:var(--bad)">suggested cut (breaks a cycle)</span>
+  </div>
+
+  <section class="card">
+    <h2><i>A</i>File strips</h2>
+    <p class="how">Each block is a file, sized by lines of code and grouped by module. Each curve is one file importing another. Many amber and red curves in one area show where the files are tangled.</p>
+    <canvas id="vA"></canvas>
+  </section>
+
+  <section class="card">
+    <h2><i>B</i>Module matrix</h2>
+    <p class="how">Rows depend on columns. Modules are ordered so that most dependencies point right, so anything below the diagonal points against that order. Red cells hold a suggested cut. Tap a cell for the count.</p>
+    <div class="scroll"><canvas id="vB" tabindex="0" aria-label="Module dependency matrix"></canvas></div>
+    <p class="info" id="iB">Tap a cell.</p>
+  </section>
+
+  <section class="card">
+    <h2><i>C</i>Radial bundle</h2>
+    <p class="how">Files on a ring, grouped by module, with dependencies bundled through the middle. A thick bundle between two arcs shows many dependencies between those two modules.</p>
+    <canvas id="vC"></canvas>
+  </section>
+
+  <section class="card">
+    <h2><i>D</i>Layer arcs</h2>
+    <p class="how">Every file on one line in dependency order. Dependencies that follow the order arc above. Dependencies that point against the order, and the suggested cuts, arc below the line. The more arcs there are below the line, the more tangled the code is.</p>
+    <canvas id="vD"></canvas>
+  </section>
+
+  <section class="card">
+    <h2><i>E</i>Hotspot map</h2>
+    <p class="how">Each tile is a file, with its area in proportion to its lines of code, grouped by module. The colour shows how many backward dependencies and cuts touch it, and a red outline marks a file in a cycle. Tap a tile for details.</p>
+    <canvas id="vE" tabindex="0" aria-label="Hotspot treemap"></canvas>
+    <p class="info" id="iE">Tap a tile.</p>
+  </section>
+
+  <section class="card" id="cF">
+    <h2><i>F</i>Trend</h2>
+    <p class="how">The score at past commits (top), and the number of files in cycles and of imports to cut (bottom). A hollow dot is a sample with low confidence.</p>
+    <canvas id="vF"></canvas>
+  </section>
+
+  <section class="card">
+    <h2><i>G</i>Worst files</h2>
+    <p class="how">Ranked by backward dependencies and cuts that touch the file (a cut counts 2). Start here.</p>
+    <div class="scroll"><table id="tG"><thead><tr><th>file</th><th>hotspot</th><th>cycle</th><th>used by</th><th>uses</th><th>lines</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section class="card">
+    <h2><i>H</i>Cycles and suggested cuts</h2>
+    <p class="how">Groups of files that all depend on each other, with a small set of imports to remove to break each group. For groups of up to 14 files the set is the exact minimum. For bigger groups it comes from a heuristic, so treat it as a starting point.</p>
+    <div id="lH"></div>
+  </section>
+
+  <section class="card">
+    <h2><i>I</i>Modules pulling both ways</h2>
+    <p class="how">Pairs of modules that depend on each other. This can happen without a file cycle.</p>
+    <div id="lI"></div>
+  </section>
+</main>
+
+<script>
+const D=__TANGLE_DATA__;
+const F=D.files,E=D.edges,MODS=D.modules,N=F.length,S=D.summary,M=MODS.length;
+const C={bg:'#070b16',line:'#1e2a45',ink:'#dfe6f5',mute:'#8492b0',legal:'#6f8fbf',amber:'#f2b84b',bad:'#ff6b57',strip:'#16203a'};
+const HUES=['#7aa2f7','#9d8cf0','#4fd1a5','#5ec4e8','#c792ea','#82aaff','#7fdbca','#a3adc2'];
+const MC=i=>HUES[i%HUES.length],COL=k=>k===2?C.bad:k===1?C.amber:C.legal;
+const A0=E.length>1500?.08:E.length>600?.14:.26; // faintness of allowed edges scales with volume
+const ALPHA=k=>k===2?.9:k===1?.5:A0,LW=k=>k===2?1.4:k===1?1:.8; // cuts stand out; inferred backward edges less so
+const sorted=E.slice().sort((a,b)=>a[2]-b[2]);
+let o=0;MODS.forEach(m=>{m.start=o;o+=m.n});
+const short=s=>clean(s.split('/').pop()),$=id=>document.getElementById(id);
+// mulberry32 (Tommy Ettinger, public domain): a small seeded random number generator, so each drawing repeats exactly
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function fit(id,h,wOverride){const c=$(id),w=wOverride||c.parentElement.clientWidth,d=Math.min(window.devicePixelRatio||1,2);
+  c.style.width=w+'px';c.style.height=h+'px';c.width=Math.round(w*d);c.height=Math.round(h*d);const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);return [g,w]}
+const pl=(n,one,many)=>Number(n).toLocaleString()+' '+(n===1?one:(many||one+'s'));
+const BIDI=/[\u202a-\u202e\u2066-\u2069\u200e\u200f]/g,clean=t=>String(t).replace(BIDI,'');
+const el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=clean(txt);if(cls)e.className=cls;return e};
+const mono=(g,s,col)=>{g.font=(s||10)+'px ui-monospace,Menlo,Consolas,monospace';g.fillStyle=col||C.mute};
+const cardW=id=>{const el=$(id).closest('.card');return el.clientWidth-30};
+
+// ---------- header ----------
+const meta=D.meta,COV=D.coverage||{};
+$('tag').textContent=[meta.commit?('commit '+meta.commit+(meta.dirty?' + changes':'')):null,meta.commit_date,meta.languages.join(' + ')].filter(Boolean).join(' · ');
+$('title').textContent='Tangle report: '+clean(meta.name);
+$('lede').textContent=pl(S.files,'file')+', '+pl(S.loc,'line')+'. '+pl(S.connected_files,'file')+' import or are imported by another file, through '+
+  pl(S.deps,'internal dependency','internal dependencies')+' in '+pl(S.modules,'module')+'. '+
+  (meta.edge_mode==='all'?'Type-only imports count. ':meta.edge_mode==='import-time'?'Only module-level imports count. ':'Imports that never run (type-only, __main__) are left out. ')+
+  (meta.layers_declared?'Module order comes from the declared layers.':'Module order is inferred from the code.')+(meta.tests_included?'':' Tests are left out.');
+(function(){
+  const nm=S.verdict==='not measured';
+  const lv=nm?'var(--mute)':S.score<4?'var(--ok)':S.score<7?'var(--amber)':'var(--bad)';$('hero').style.setProperty('--lv',lv);
+  $('score').textContent=S.score.toFixed(1);$('verdict').textContent=S.verdict.replace(' (low confidence)','');
+  if(COV.confidence){const c=el('span','confidence '+COV.confidence,'conf '+COV.confidence);$('verdict').append(c)}
+  const h=(D.history||[]).slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+  $('was').textContent=nm?'Too little of this repo is Python or JS/TS for the score to describe it. Read the warnings.':
+    (h.length>1?'Was '+h[0].score.toFixed(1)+' on '+h[0].date+'. ':'')+'Calibrated against a blind panel of language-model raters on 24 public repos: the error is 0.32 points (RMSE), and 0.42 when each repo is left out of the fit. The formula cannot go above 8.9, and 8.5 or more is spaghetti. A difference under 1 point between two repos means little.';
+  for(let i=1;i<=9;i++){const seg=document.createElement('i'),fill=nm?0:Math.max(0,Math.min(1,S.score-i));if(fill>0)seg.style.background='linear-gradient(90deg,'+lv+' '+fill*100+'%,var(--line) '+fill*100+'%)';$('scale').append(seg)}
+  const P=S.score_points||{},Q=S.score_parts||{};
+  // show the parts so that the shown values add up to the shown score
+  const p1=Math.round((P.cycles||0)*10)/10,p2=Math.max(0,Math.round((S.score-1-p1)*10)/10);P.cycles=p1;P.cuts=p2;
+  [['Big import cycles',S.cycle_files+' of '+S.connected_files+' files',Q.cycles,P.cycles],['Imports to cut',S.cut_edges+' of '+S.deps,Q.cuts,P.cuts]]
+  .forEach(([name,val,part,pts])=>{const r=el('div',null,'part');const a=el('span',name+' (+'+(pts||0).toFixed(1)+' points)');
+    const u=document.createElement('u'),b=document.createElement('s');b.style.width=Math.round((part||0)*100)+'%';u.append(b);r.append(a,u,el('em',val));$('parts').append(r)});
+  const W=D.warnings||[];if(W.length){$('warns').hidden=false;const u=$('warns').querySelector('ul');W.forEach(w=>u.append(el('li',w)))}
+})();
+[[S.cycle_files+'/'+S.connected_files,'connected files in import cycles',S.cycle_pct>10?2:S.cycle_files?1:0],
+ [S.largest_cycle,'files in the largest cycle',S.largest_cycle>20?2:S.largest_cycle>2?1:0],
+ [S.cut_edges,'imports to cut to break every cycle'+(S.cuts_exact&&S.cut_edges?' (exact)':''),S.cut_edges>25?2:S.cut_edges?1:0],
+ [Math.max(0,S.cycle_files-S.cycle_files_import_time),'files in cycles only through imports inside functions',0],
+ D.layers?[D.layers.violations,'imports that point up the declared layers (not in the score)',0]:[S.module_wrong_way,'dependencies against the inferred module order (not in the score)',0],
+ [S.reach_pct+'%','of its component an average file reaches (not in the score)',0]
+].forEach(([v,l,lv])=>{const d=el('div',null,'stat'+(lv>1?' crit':lv?' warn':''));d.append(el('b',v),el('span',l));$('stats').append(d)});
+
+// ---------- A: file strips ----------
+function drawA(){
+  const W=cardW('vA'),sw=W<520?5:W<700?7:9,gap=2,rowH=74,pos=[];let x=0,y=18,labels=[];
+  MODS.forEach((m,mi)=>{const need=m.n*(sw+gap);if(x>0&&x+Math.min(need,60)>W){x=0;y+=rowH}
+    labels.push({mi,x,y});
+    for(let i=0;i<m.n;i++){if(x+sw>W){x=0;y+=rowH}const f=F[m.start+i];pos[m.start+i]={x,y,h:Math.max(8,Math.min(48,6+f.loc/7))};x+=sw+gap}
+    x+=8});
+  const [g]=fit('vA',y+rowH-10,W);
+  labels.forEach((l,i)=>{const m=MODS[l.mi],nx=labels[i+1]&&labels[i+1].y===l.y?labels[i+1].x:W,room=Math.min(nx-l.x-6,m.n*(sw+gap));
+    mono(g,9.5,MC(l.mi));let t=short(m.name);if(g.measureText(t).width>room)return;g.fillText(t,l.x,l.y-5)});
+  F.forEach((f,i)=>{const p=pos[i];g.fillStyle=C.strip;g.fillRect(p.x,p.y,sw,p.h);const r=rng(i*7919+13);g.fillStyle=f.cy?C.bad:MC(f.m);g.globalAlpha=.6;
+    for(let ly=p.y+2;ly<p.y+p.h-1;ly+=3)g.fillRect(p.x+1,ly,(sw-2)*(.3+.7*r()),1);g.globalAlpha=1});
+  sorted.forEach(e=>{const a=pos[e[0]],b=pos[e[1]],r=rng(e[0]*977+e[1]);
+    const x1=a.x+sw/2,y1=a.y+a.h*(.2+.6*r()),x2=b.x+sw/2,y2=b.y+b.h*(.2+.6*r()),dx=x2-x1,dy=y2-y1;
+    const bend=Math.max(14,Math.abs(dx)*.18)*(e[2]?-1:1);
+    g.beginPath();g.moveTo(x1,y1);if(Math.abs(dy)<4)g.bezierCurveTo(x1+dx*.25,y1+bend*1.6,x2-dx*.25,y2+bend*1.6,x2,y2);else g.bezierCurveTo(x1+bend,y1+dy*.2,x2-bend,y2-dy*.2,x2,y2);
+    g.strokeStyle=COL(e[2]);g.globalAlpha=ALPHA(e[2]);g.lineWidth=LW(e[2]);g.stroke()});
+  g.globalAlpha=1;
+}
+
+// ---------- B: module matrix ----------
+let B={};
+function drawB(sel){
+  const W=cardW('vB'),lab=Math.min(170,Math.round(W*.4)),cell=Math.max(13,Math.min(26,Math.floor((W-lab)/M))),side=cell*M,top=20;
+  const [g]=fit('vB',side+top+4,Math.max(W,lab+side+2));B={lab,cell,top};
+  let mx=1;for(const row of D.matrix)for(const c of row)if(c[0]>mx)mx=c[0];
+  g.fillStyle='rgba(255,107,87,.05)';g.beginPath();g.moveTo(lab,top);g.lineTo(lab,top+side);g.lineTo(lab+side,top+side);g.closePath();g.fill();
+  mono(g,cell<16?8.5:9.5,C.mute);const every=[1,2,5,10,20,50].find(k=>g.measureText(String(M)).width+3<=cell*k)||100;
+  MODS.forEach((m,i)=>{mono(g,cell<16?8.5:9.5,C.mute);g.textAlign='center';if((i+1)%every===0||every===1)g.fillText(i+1,lab+i*cell+cell/2,top-6);
+    g.textAlign='right';let t=(i+1)+' '+clean(m.name);while(g.measureText(t).width>lab-8&&t.length>6)t=(i+1)+' …'+t.slice(t.indexOf(' ')+3);
+    g.fillStyle=sel&&(sel[0]===i||sel[1]===i)?C.ink:C.mute;g.fillText(t,lab-6,top+i*cell+cell/2+3);g.textAlign='left'});
+  for(let i=0;i<M;i++)for(let j=0;j<M;j++){const [n,k]=D.matrix[i][j],x=lab+j*cell,y=top+i*cell;
+    g.fillStyle='#0a101f';g.fillRect(x+.5,y+.5,cell-1,cell-1);if(!n)continue;
+    const a=.25+.75*Math.log(1+n)/Math.log(1+mx);
+    g.globalAlpha=a;g.fillStyle=i===j?(k?C.bad:'#56617d'):COL(i>j?Math.max(k,1):k);g.fillRect(x+.5,y+.5,cell-1,cell-1);g.globalAlpha=1;
+    if(cell>=18){mono(g,8.5,'#070b16');g.textAlign='center';g.fillText(n>99?'99+':n,x+cell/2,y+cell/2+3);g.textAlign='left'}}
+  if(sel){g.strokeStyle=C.ink;g.lineWidth=1.5;g.strokeRect(lab+sel[1]*cell,top+sel[0]*cell,cell,cell)}
+}
+$('vB').addEventListener('click',ev=>{const r=ev.currentTarget.getBoundingClientRect(),j=Math.floor((ev.clientX-r.left-B.lab)/B.cell),i=Math.floor((ev.clientY-r.top-B.top)/B.cell);
+  if(i<0||j<0||i>=M||j>=M)return;const [n,k]=D.matrix[i][j];drawB([i,j]);
+  $('iB').textContent=clean(i===j?MODS[i].name+': '+n+' dependencies inside the module'+(k===2?', with a suggested cut':k?', some against the file order':''):
+    MODS[i].name+' → '+MODS[j].name+': '+pl(n,'dependency','dependencies')+(n&&k===2?', with a suggested cut':'')+(i>j&&n?', against the module order':'')+
+    (D.matrix[j][i][0]?' ('+D.matrix[j][i][0]+' going back the other way)':''))});
+
+// ---------- C: radial bundle ----------
+function drawC(){
+  const W=cardW('vC'),size=Math.min(W,520),[g,w]=fit('vC',size,W),cx=w/2,cy=size/2,R=size/2-46;
+  const gapT=Math.min(.05*M,1.3),gap=gapT/M,unit=(Math.PI*2-gapT)/N;let a=-Math.PI/2;const ang=[],mid=[];
+  MODS.forEach((m,mi)=>{const a0=a+gap/2;for(let i=0;i<m.n;i++)ang[m.start+i]=a0+unit*(i+.5);mid[mi]=a0+unit*m.n/2;m.a0=a0;m.a1=a0+unit*m.n;a=m.a1+gap/2});
+  const P=(t,r)=>[cx+Math.cos(t)*r,cy+Math.sin(t)*r];
+  sorted.forEach(e=>{const s=F[e[0]],t=F[e[1]],[x1,y1]=P(ang[e[0]],R),[x2,y2]=P(ang[e[1]],R),same=s.m===t.m;
+    const [c1x,c1y]=P(same?ang[e[0]]:ang[e[0]]*.3+mid[s.m]*.7,same?R*.75:R*.32),[c2x,c2y]=P(same?ang[e[1]]:ang[e[1]]*.3+mid[t.m]*.7,same?R*.75:R*.32);
+    g.beginPath();g.moveTo(x1,y1);g.bezierCurveTo(c1x,c1y,c2x,c2y,x2,y2);g.strokeStyle=COL(e[2]);g.globalAlpha=ALPHA(e[2]);g.lineWidth=LW(e[2]);g.stroke()});
+  g.globalAlpha=1;
+  MODS.forEach((m,mi)=>{g.beginPath();g.arc(cx,cy,R+6,m.a0,Math.max(m.a1,m.a0+.004));g.strokeStyle=MC(mi);g.lineWidth=4;g.stroke();
+    if(m.a1-m.a0>.2){const [lx,ly]=P(mid[mi],R+20);mono(g,9.5,C.ink);g.textAlign=Math.cos(mid[mi])>.3?'left':Math.cos(mid[mi])<-.3?'right':'center';
+      const t=short(m.name),tw=g.measureText(t).width,al=g.textAlign,x0=al==='left'?lx-6:al==='right'?lx+6-tw:lx-tw/2;g.textAlign='left';g.fillText(t,Math.max(2,Math.min(w-tw-2,x0)),ly+3)}});
+  F.forEach((f,i)=>{if(!f.cy)return;const [x,y]=P(ang[i],R);g.beginPath();g.arc(x,y,2.6,0,7);g.fillStyle=C.bad;g.fill()});
+}
+
+// ---------- D: layer arcs ----------
+function drawD(){
+  const W=cardW('vD'),pad=6,step=(W-pad*2)/Math.max(1,N-1),X=i=>pad+i*step;
+  let su=1,sd=1;E.forEach(e=>{const d=Math.abs(e[1]-e[0]);if(e[2])sd=Math.max(sd,d);else su=Math.max(su,d)});
+  const k=Math.min(.5,220/(Math.max(su,sd)*step/2)),up=su*step/2*k+12,down=Math.max(40,sd*step/2*k)+26,[g,w]=fit('vD',up+down+14,W),y0=up;
+  g.fillStyle='rgba(255,107,87,.05)';g.fillRect(0,y0,w,down+14);
+  sorted.forEach(e=>{const x1=X(e[0]),x2=X(e[1]),rx=Math.abs(x2-x1)/2;g.beginPath();g.ellipse((x1+x2)/2,y0,rx,rx*k,0,0,Math.PI,!e[2]);
+    g.strokeStyle=COL(e[2]);g.globalAlpha=ALPHA(e[2]);g.lineWidth=LW(e[2]);g.stroke()});
+  g.globalAlpha=1;let lastEnd=-1;
+  MODS.forEach((m,mi)=>{const x0=X(m.start)-step/2,x1=X(m.start+m.n-1)+step/2;g.fillStyle=MC(mi);g.fillRect(x0+.5,y0-2,Math.max(1,x1-x0-1),4);
+    mono(g,9.5,C.mute);const t=short(m.name),tw=g.measureText(t).width,tx=Math.max(lastEnd+6,Math.min(w-tw,(x0+x1)/2-tw/2));
+    if(x1-x0>26&&tx+tw<=w&&tx<x1){g.fillText(t,tx,y0+down+8);lastEnd=tx+tw}});
+  mono(g,9.5);g.fillText('follows the order',2,10);g.fillStyle=C.amber;g.fillText('against the order, or cut',2,y0+down-8);
+}
+
+// ---------- E: hotspot treemap ----------
+function squarify(items,x,y,w,h){ // items: [{v,...}] sorted desc; returns rects on the items
+  const total=items.reduce((a,i)=>a+i.v,0);if(!total||w<=0||h<=0){items.forEach(i=>Object.assign(i,{x,y,w:0,h:0}));return}
+  let rest=items.slice(),scale=w*h/total;
+  while(rest.length){const shortSide=Math.min(w,h);let row=[],sum=0,best=Infinity;
+    for(const it of rest){const s=sum+it.v*scale,mxv=Math.max(...row.map(r=>r.v*scale),it.v*scale),mnv=Math.min(...row.map(r=>r.v*scale),it.v*scale);
+      const worst=Math.max(shortSide*shortSide*mxv/(s*s),s*s/(shortSide*shortSide*mnv));if(row.length&&worst>best)break;row.push(it);sum=s;best=worst}
+    const thick=sum/shortSide;let off=0;
+    row.forEach(it=>{const len=it.v*scale/thick;if(w>=h)Object.assign(it,{x,y:y+off,w:thick,h:len});else Object.assign(it,{x:x+off,y,w:len,h:thick});off+=len});
+    if(w>=h){x+=thick;w-=thick}else{y+=thick;h-=thick}rest=rest.slice(row.length)}
+}
+let tiles=[];
+function drawE(sel){
+  const W=cardW('vE'),H=Math.round(Math.min(480,Math.max(320,W*.75))),[g]=fit('vE',H,W);
+  const mods=MODS.map((m,mi)=>({mi,v:Math.max(m.loc,1)})).sort((a,b)=>b.v-a.v);squarify(mods,0,0,W,H);
+  const scs=F.map(f=>f.sc).sort((a,b)=>a-b),mx=Math.max(3,scs[Math.floor(scs.length*.98)]||0);
+  const ramp=s=>{const t=Math.min(1,s/mx),m=(a,b)=>Math.round(a+(b-a)*t);return `rgb(${m(30,255)},${m(44,107)},${m(74,87)})`};
+  tiles=[];
+  const heads=[];
+  mods.forEach(mr=>{const m=MODS[mr.mi];
+    const fs=[];for(let i=0;i<m.n;i++)fs.push({i:m.start+i,v:Math.max(F[m.start+i].loc,1)});fs.sort((a,b)=>b.v-a.v);
+    squarify(fs,mr.x,mr.y,mr.w,mr.h);
+    if(mr.h>30&&mr.w>44)heads.push(mr);
+    fs.forEach(t=>{const f=F[t.i];g.fillStyle=ramp(f.sc);g.fillRect(t.x+.5,t.y+.5,Math.max(0,t.w-1),Math.max(0,t.h-1));
+      if(f.cy){g.strokeStyle=C.bad;g.lineWidth=1;g.strokeRect(t.x+1,t.y+1,Math.max(0,t.w-2),Math.max(0,t.h-2))}
+      if(t.w>52&&t.h>28){mono(g,9,f.sc>mx*.6?'#1a0d0a':C.ink);g.save();g.beginPath();g.rect(t.x,t.y,t.w-2,t.h);g.clip();g.fillText(short(f.p),t.x+4,t.y+(t.y-mr.y<16?24:11));g.restore()}
+      tiles.push(t)});
+    g.strokeStyle=C.bg;g.lineWidth=1.5;g.strokeRect(mr.x,mr.y,mr.w,mr.h)});
+  heads.forEach(mr=>{const t=short(MODS[mr.mi].name);mono(g,9.5);const tw=Math.min(g.measureText(t).width+6,mr.w-4);
+    g.fillStyle='rgba(7,11,22,.78)';g.fillRect(mr.x+2,mr.y+2,tw,13);g.save();g.beginPath();g.rect(mr.x+2,mr.y+2,tw,13);g.clip();
+    g.fillStyle=MC(mr.mi);g.fillText(t,mr.x+5,mr.y+12);g.restore()});
+  if(sel!=null){const t=tiles.find(t=>t.i===sel);if(t){g.strokeStyle=C.ink;g.lineWidth=2;g.strokeRect(t.x,t.y,t.w,t.h)}}
+}
+$('vE').addEventListener('click',ev=>{const r=ev.currentTarget.getBoundingClientRect(),x=ev.clientX-r.left,y=ev.clientY-r.top,t=tiles.find(t=>x>=t.x&&x<t.x+t.w&&y>=t.y&&y<t.y+t.h);
+  if(!t)return;const f=F[t.i];drawE(t.i);$('iE').textContent=clean(f.p)+' · '+f.loc+' lines · used by '+f.fi+', uses '+f.fo+' · hotspot '+f.sc+(f.cy?' · in cycle '+f.cy:'')+' · can reach '+pl(f.reach,'file')});
+
+// ---------- F: trend ----------
+function drawF(){
+  const h=(D.history||[]).slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);if(h.length<2){$('cF').hidden=true;return}
+  const W=cardW('vF'),H1=150,H2=140,[g,w]=fit('vF',H1+H2+24,W),l=40,r=12,pw=w-l-r;
+  const T=h.map(x=>Date.parse(x.date)),t0=T[0],t1=T[T.length-1],X=i=>l+pw*(t1>t0?(T[i]-t0)/(t1-t0):i/Math.max(1,h.length-1));
+  function panel(y0,ph,ymin,ymax,ticks,series,fmt){
+    const Y=v=>y0+ph*(1-(v-ymin)/(ymax-ymin));mono(g,10);
+    ticks.forEach(v=>{g.strokeStyle=C.line;g.beginPath();g.moveTo(l,Y(v));g.lineTo(w-r,Y(v));g.stroke();g.textAlign='right';g.fillText(fmt(v),l-5,Y(v)+3)});
+    g.textAlign='left';let lx=l;
+    series.forEach(([key,col,name])=>{g.beginPath();h.forEach((x,i)=>i?g.lineTo(X(i),Y(x[key])):g.moveTo(X(i),Y(x[key])));g.strokeStyle=col;g.lineWidth=2;g.stroke();
+      h.forEach((x,i)=>{g.beginPath();g.arc(X(i),Y(x[key]),i===h.length-1?4:2.5,0,7);if(x.confidence==='low'){g.fillStyle=C.bg;g.fill();g.strokeStyle=col;g.lineWidth=1.5;g.stroke()}else{g.fillStyle=col;g.fill()}});
+      const t=name+' '+h[h.length-1][key];mono(g,10.5,col);g.fillText(t,lx,y0-8);lx+=g.measureText(t).width+18});
+  }
+  panel(20,H1-30,1,10,[1,4,7,10],[['score','#9d8cf0','score']],v=>v);
+  const top=Math.max(1,...h.map(x=>Math.max(x.cycle_files,x.cut_edges))),step=[1,2,5,10,20,50,100,200,500,1000,2000,5000].find(s=>s*4>=top)||Math.ceil(top/4);
+  panel(H1+34,H2-44,0,step*4,[0,step,step*2,step*3,step*4],[['cycle_files',C.ink,'files in cycles'],['cut_edges',C.bad,'imports to cut']],v=>v);
+  mono(g,10);g.textAlign='left';g.fillText(h[0].date,l,H1+H2+18);g.textAlign='right';g.fillText(h[h.length-1].date,w-r,H1+H2+18);g.textAlign='left';
+}
+
+// ---------- tables ----------
+(function(){
+  const tb=$('tG').querySelector('tbody'),all=F.filter(f=>f.sc).sort((a,b)=>b.sc-a.sc||(b.fi+b.fo)-(a.fi+a.fo)),rows=all.slice(0,15);
+  if(!rows.length){$('tG').replaceWith(el('p','No file has a backward dependency or a cut.','none'))}
+  rows.forEach(f=>{const tr=el('tr');[f.p,f.sc,f.cy||'–',f.fi,f.fo,f.loc].forEach(v=>tr.append(el('td',v)));tb.append(tr)});
+  if(all.length>15)$('tG').closest('.scroll').after(el('p','and '+(all.length-15)+' more files in tangle.json','more'));
+  const H=$('lH');if(!D.cycles.length)H.append(el('p','No file-level cycles. Nothing to cut.','none'));
+  D.cycles.slice(0,20).forEach((c,i)=>{const d=el('details');if(i===0)d.open=true;
+    d.append(el('summary','Cycle '+c.id+' · '+c.files.length+' files · '+c.cut.length+' to cut'+(c.deferred_cuts?' ('+c.deferred_cuts+' inside functions)':'')));
+    const u=el('ul');c.cut.slice(0,15).forEach(([a,b])=>u.append(el('li','cut  '+F[a].p+' → '+F[b].p,'cut')));
+    if(c.cut.length>15)u.append(el('li','and '+(c.cut.length-15)+' more cuts in tangle.json','cut'));
+    c.files.slice(0,40).forEach(i=>u.append(el('li',F[i].p)));
+    if(c.files.length>40)u.append(el('li','and '+(c.files.length-40)+' more files'));d.append(u);H.append(d)});
+  if(D.cycles.length>20)H.append(el('p','and '+(D.cycles.length-20)+' more cycles in tangle.json','more'));
+  const pairs=[];for(let i=0;i<M;i++)for(let j=i+1;j<M;j++){const a=D.matrix[i][j][0],b=D.matrix[j][i][0];if(a&&b)pairs.push([i,j,a,b])}
+  pairs.sort((p,q)=>Math.min(q[2],q[3])-Math.min(p[2],p[3])||q[3]-p[3]);const I=$('lI');
+  if(!pairs.length)I.append(el('p','No two modules depend on each other.','none'));
+  else{const u=el('ul');u.style.cssText='margin:0;padding-left:18px;font:400 12px var(--mono);overflow-wrap:anywhere';
+    pairs.slice(0,15).forEach(([i,j,a,b])=>u.append(el('li',MODS[i].name+' → '+MODS[j].name+' ×'+a+',  back ×'+b)));I.append(u);
+    if(pairs.length>15)I.append(el('p','and '+(pairs.length-15)+' more pairs','more'))}
+})();
+// On claude.ai artifact pages, the Markdown export sends this event. The listener gives all files with a hotspot
+// score, not only the 15 rows in the table. Other browsers do not send it.
+addEventListener('claude:export',e=>e.detail.setRows('#tG',F.filter(f=>f.sc).sort((a,b)=>b.sc-a.sc).map(f=>({file:f.p,hotspot:f.sc,lines:f.loc,'used by':f.fi,uses:f.fo,cycle:f.cy||''}))));
+
+function render(){for(const f of [drawA,drawB,drawC,drawD,drawE,drawF]){try{f()}catch(err){console.error('view failed',err)}}}
+let raf=0,lastW=innerWidth;addEventListener('resize',()=>{if(innerWidth===lastW)return;lastW=innerWidth;cancelAnimationFrame(raf);raf=requestAnimationFrame(render)});
+render();
+</script>
+</body>
+</html>

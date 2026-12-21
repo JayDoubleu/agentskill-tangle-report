@@ -1,0 +1,818 @@
+[
+ {
+  "repo": "flask",
+  "commit": "49943b5a",
+  "ratings": [
+   {
+    "rating": 5,
+    "band": "tangled in places",
+    "files_in_scope": 35,
+    "connected_files": 34,
+    "cycle_files": 13,
+    "largest_cycle": 11,
+    "largest_cycle_where": "src/flask (the core package): 11 of its 24 files, and 5204 of its 7608 non-blank lines (68 percent). The SCC holds __init__, app, sansio/app, sansio/scaffold, sansio/blueprints, blueprints, cli, templating, wrappers, testing and debughelpers.",
+    "cuts_estimate": 3,
+    "method": "I wrote my own extractor with the Python ast module. It walks every .py file and leaves out tests/, test_*.py and conftest.py. It counts imports at module level and inside functions. It skips \"if TYPE_CHECKING\" and __main__ blocks. It resolves absolute and relative imports against the package roots (src, examples/*, examples/celery/src). The roots also handle sansio, which is a namespace subpackage with no __init__.py. Stdlib names such as json, logging and typing are not matched to local files. A \"from X import name\" goes to the submodule if name is a submodule, otherwise to X. I used Tarjan to find the SCCs and brute force to find the minimum number of edges to remove. I checked about 12 edges and 7 zero-dependency files by hand in the source. There are no JS/TS files.",
+    "knots": "1) The flask core SCC (11 files) is made of two sub-knots, and each sub-knot closes through one lazy import inside a function:\n(a) cli.py does \"from . import Flask\" inside find_best_app and find_app_by_string (lines 45 and 124). This goes back to the package __init__, which imports app.py and blueprints.py, and app.py imports cli.py.\n(b) templating.py does \"from .debughelpers import explain_template_loading_attempts\" at line 80. debughelpers imports blueprints and sansio.app at module level, and these reach templating through sansio/scaffold.\nOther lazy imports into debughelpers and testing (app.py lines 590 and 819/837/1616, wrappers.py line 208) make the knot thicker. With module-level imports only, the core is acyclic.\n2) examples/javascript/js_example: __init__.py and views.py import each other. This is the classic Flask app/views circular pattern. The fix is one cut.",
+    "justification": "The core package is one SCC by size: 46 percent of its files and 68 percent of its lines, including app, cli, blueprints and the sansio layer. That is a real knot in the most important code. But the module-level graph is fully layered. Only deliberate function-level lazy imports close the cycle. Removing 2 file edges (3 import statements: cli to __init__ and templating to debughelpers) breaks all of it, and one more cut fixes the small example cycle. This is a small fix, not a planned refactor, so the 7 to 8 band does not apply. The large share of code in the knot keeps the rating above the 3 to 4 band. I rate it 5.",
+    "confidence": "medium"
+   },
+   {
+    "rating": 4.5,
+    "band": "tangled in places",
+    "files_in_scope": 35,
+    "connected_files": 34,
+    "cycle_files": 13,
+    "largest_cycle": 11,
+    "largest_cycle_where": "src/flask (the core package): 11 of its 24 files, which is 46% of the package",
+    "cuts_estimate": 3,
+    "method": "I wrote my own extractor with the Python ast module. It walks all statements, which includes imports inside functions. It skips the bodies of \"if TYPE_CHECKING:\" and \"if __name__ == '__main__':\" blocks and resolves relative imports. It treats the folder src/flask/sansio, which has no __init__.py, as a namespace subpackage of flask. My first pass got this folder wrong, and I fixed it. For \"from X import Y\", the extractor links to the submodule X.Y if it exists, else to X. The extractor drops stdlib and third-party imports. Scope is 35 files: 24 in src/flask, 10 in examples and docs/conf.py. It leaves out tests/ (with tests/test_apps and tests/type_check), conftest.py and test_*.py. 34 files have at least one internal edge, in or out. 28 files import another repository file. A recursive Tarjan SCC gave the groups. A brute-force search gave the minimum feedback edge set, and this set is unique for the core group. I checked these by hand against the source: debughelpers.py lines 8 to 10 (module level), the deferred imports at cli.py lines 45 and 124, templating.py line 80, wrappers.py line 208 and app.py lines 590, 819, 837 and 1616, and the TYPE_CHECKING blocks. I also checked that the indented \"from flask import\" lines are docstring examples. I ran two sensitivity checks. With module-level imports only, the core is acyclic and only the 2-file example cycle stays. With implicit edges to parent package __init__ files, the core group grows to 17 files. I judge that variant artificial.",
+    "knots": "1) Core group of 11 files in src/flask: __init__, app, blueprints, cli, debughelpers, templating, testing, wrappers, sansio/app, sansio/blueprints and sansio/scaffold. It has 23 internal edges. Only two back-edges close it, and both are deferred imports inside functions. (a) cli.py imports Flask from the package __init__ inside find_best_app and find_app_by_string. The __init__ imports app, and app imports cli at module level. (b) templating.py imports explain_template_loading_attempts from debughelpers inside a function. At module level, debughelpers imports blueprints and sansio.app, and sansio.app and sansio.scaffold import templating. The lazy imports from app.py to testing and debughelpers and from wrappers.py to debughelpers stay inside the group but are not needed to close it. 2) examples/javascript/js_example: __init__.py imports views at the end of the file, and views.py imports app from the package. This is the usual circular pattern in Flask examples, in a corner of the repository.",
+    "justification": "The runtime graph has one knot in the core. It holds 11 of the 24 files in src/flask and 13 of the 34 connected files (38%). That size and location go past \"mostly tidy\". But the knot is wide and shallow. The module-level graph is acyclic. Only two deferred imports close the group: cli to Flask, and templating to debughelpers. Removing or inverting those 2 edges, plus 1 edge in the example, breaks every cycle. That is a small, local change and not a planned refactor. So the core is still layered, and the low cut count puts the rating at the bottom edge of \"tangled in places\".",
+    "confidence": "medium"
+   }
+  ]
+ },
+ {
+  "repo": "requests",
+  "commit": "76dfda3d",
+  "ratings": [
+   {
+    "rating": 1,
+    "band": "clean",
+    "files_in_scope": 22,
+    "connected_files": 15,
+    "cycle_files": 0,
+    "largest_cycle": 0,
+    "largest_cycle_where": "none (no runtime cycle). If TYPE_CHECKING imports were counted, one 8-file group would exist in src/requests: models, adapters, auth, cookies, exceptions, hooks, utils, _types.",
+    "cuts_estimate": 0,
+    "method": "I wrote my own extractor and ran it with python3 -I. It uses the Python ast module on 22 files: src/requests (19), docs/conf.py, docs/_themes/flask_theme_support.py and setup.py. It leaves out tests/. The extractor walks all nodes, so it sees imports inside functions too. It skips imports under \"if TYPE_CHECKING:\" and \"if __name__ == '__main__':\". It resolves relative and absolute imports to the named module only, not to the implicit parent package. \"from . import x\" goes to the submodule if one exists, and to __init__.py if not. The SCCs come from my own Tarjan implementation, which found 62 runtime edges. I checked the results by hand with grep and sed on models.py, utils.py, cookies.py, exceptions.py, packages.py, help.py and docs/conf.py. Every indented internal import is in a TYPE_CHECKING block, and there are no deferred runtime imports.",
+    "knots": "There are no runtime knots. The package is layered. compat sits at the base. _internal_utils, structures and exceptions sit above it, then cookies, then utils and auth, then models, then adapters, then sessions, then api, and __init__ is at the top. The only back references (cookies, utils, auth, hooks, exceptions and _types to models, and models to adapters) are annotation-only imports under \"if TYPE_CHECKING:\". The rubric excludes those. If they were counted, they would form an 8-file group, and about 5 to 6 import cuts would break it. packages.py and help.py are leaves. Their sys.modules aliasing and the dynamic __import__ calls in packages.py touch only third-party packages.",
+    "justification": "The runtime import graph of requests at 76dfda3d is acyclic: Tarjan finds no strongly connected component larger than one file. All of the circular references in the source (models with adapters, cookies, utils, auth, hooks and exceptions) are annotation-only imports under \"if TYPE_CHECKING:\", and the rubric says to leave these out. The code layers cleanly from compat up to sessions, api and __init__. The rubric says a repository with no cycles is 1, so I rate it 1. The 8-file type-only group shows coupling at design level, but it does not change the rubric rating.",
+    "confidence": "high"
+   },
+   {
+    "rating": 1,
+    "band": "clean",
+    "files_in_scope": 22,
+    "connected_files": 20,
+    "cycle_files": 0,
+    "largest_cycle": 0,
+    "largest_cycle_where": "none (no runtime cycles; src/requests would hold an 8-file SCC only if TYPE_CHECKING imports were counted)",
+    "cuts_estimate": 0,
+    "method": "I wrote my own extractor with Python ast (python3 -I). Scope: the 19 files in src/requests, setup.py, docs/conf.py and docs/_themes/flask_theme_support.py (22 files). I left out tests/. The extractor walks the whole AST, so it finds imports at module level and inside functions. It skips the bodies of \"if TYPE_CHECKING:\" and \"if typing.TYPE_CHECKING:\", and of \"if __name__ == '__main__':\", but keeps their else branches. It resolves relative and absolute imports against the src layout and maps \"from . import x\" to the submodule x.py. It does not count the implicit import of a parent package __init__. I found strongly connected components with Tarjan. Result: 62 unique runtime edges and no SCC larger than 1. I checked by hand in adapters.py (typing.TYPE_CHECKING block, lines 70-75), _types.py (all local imports are type-only, lines 55-67), models.py (lines 85-91) and packages.py/compat.py (only third-party dynamic imports). As a control run, I counted the type-only imports too. That run gives one 8-file SCC (_types, adapters, auth, cookies, exceptions, hooks, models, utils) and confirms that the filter matters.",
+    "knots": "There are no knots at runtime. The runtime graph is a DAG with these layers: compat, then _internal_utils/structures/_types, then cookies/exceptions, then utils/auth, then models, then adapters, then sessions, then api, then __init__. All back-references, such as utils/auth/cookies/exceptions/hooks/_types pointing to models or adapters, are inside TYPE_CHECKING blocks. The compiler removes them, so they do not run.",
+    "justification": "I counted only imports that run, as the rubric says. With that rule the requests source graph has no strongly connected components: 0 of the 20 connected files are in a cycle. Dependencies flow one way, from compat and the small helpers up through cookies/utils/auth, models, adapters and sessions to api and the package __init__. The only circular references are type-only imports under TYPE_CHECKING, and the rubric excludes those. Nothing needs to be cut. The rubric says that a repository with no cycles is 1.",
+    "confidence": "high"
+   }
+  ]
+ },
+ {
+  "repo": "httpx",
+  "commit": "e347fb5e",
+  "ratings": [
+   {
+    "rating": 2,
+    "band": "clean",
+    "files_in_scope": 23,
+    "connected_files": 19,
+    "cycle_files": 2,
+    "largest_cycle": 2,
+    "largest_cycle_where": "httpx package (httpx/_urls.py and httpx/_utils.py), in a single 23-file package",
+    "cuts_estimate": 1,
+    "method": "I wrote my own extractor. It runs Python ast over all .py files outside tests/. In scope are 23 files under httpx/ and httpx/_transports/. The repo has no JS or TS, and scripts/ holds only shell. The extractor resolves relative and absolute imports to local modules, and it also checks whether \"from . import x\" names a submodule. It counts module-level and function-level imports. It drops imports under TYPE_CHECKING (17 of them) and under __main__ guards. It does not count the implicit import of a parent package __init__. A second script runs Tarjan SCC on the graph and finds the minimum feedback arc set by brute force. I checked by hand _utils.py lines 9-12 and 163, _urls.py lines 8-10, _exceptions.py line 40, _types.py lines 24-28 and the try/except import of _main in __init__.py. The graph has 81 file-to-file edges. 19 files have at least one outgoing internal dependency, and all 23 files touch at least one edge.",
+    "knots": "There is one runtime cycle: httpx/_urls.py imports primitive_value_to_str from ._utils at module level (line 10), and httpx/_utils.py imports URL from ._urls inside URLPattern.__init__ (line 163). This lazy import avoids an import-time cycle. One edge cut breaks it, for example by moving URLPattern next to URL or by moving primitive_value_to_str into a lower module. Without the TYPE_CHECKING exclusion there would be larger type-only cycles: _types.py points back to _auth, _config, _models and _urls, and _exceptions.py points back to _models. The rubric excludes these. All other dependencies flow one way: __init__ goes to _api and _client, then to _transports and _models, then to _content, _decoders and _multipart, then to _urls, _utils and _types, and last to _exceptions.",
+    "justification": "Only 2 of 23 files (9%) are in a runtime cycle. The cycle is one pair, _urls.py and _utils.py, and the back edge is one function-local import. One import change breaks it. The rest of the package is cleanly layered: a facade goes to the client, then to the transports and models, then to the helpers, and last to exceptions. The type-only back references are correctly behind TYPE_CHECKING and do not run. The cycle touches the URL module, which is central, so it is not entirely \"in a corner\". For that reason I rate 2 and not 1, which is still the clean band.",
+    "confidence": "high"
+   },
+   {
+    "rating": 1.5,
+    "band": "clean",
+    "files_in_scope": 23,
+    "connected_files": 19,
+    "cycle_files": 2,
+    "largest_cycle": 2,
+    "largest_cycle_where": "httpx package (httpx/_urls.py and httpx/_utils.py), 2 of 23 files",
+    "cuts_estimate": 1,
+    "method": "I wrote my own extractor with the Python ast module. It walks the full AST, so it finds module-level and function-level imports. It resolves relative and absolute imports to repository files. It marks imports under \"if TYPE_CHECKING:\" and \"if __name__ == '__main__':\" and drops them. It also marks implicit parent-package loads and drops them, because they are not file-to-file imports. A Tarjan SCC script and a brute-force minimum feedback arc set ran on the result. Scope is the 23 .py files in httpx/. The tests/ folder is out of scope. The scripts/ folder holds only shell scripts, and docs/ has no code. The result is 81 runtime edges. I checked _utils.py, _urls.py, _client.py, _models.py, _exceptions.py, _types.py, _transports/default.py, _main.py and __init__.py by hand. Sensitivity check: if implicit parent-package loads count as edges, one artificial 19-file SCC forms through httpx/__init__.py. I treat that SCC as an artefact of the package layout and not as a real tangle.",
+    "knots": "There is one runtime cycle: httpx/_urls.py and httpx/_utils.py. _urls.py imports primitive_value_to_str from _utils.py at module level (line 10). _utils.py imports URL from _urls.py with a lazy import inside URLPattern.__init__ (line 163). _utils.py also imports URL under TYPE_CHECKING, which is excluded. Other back-references exist, such as _types.py to _models/_config/_auth/_urls and _exceptions.py to _models.py, but all are TYPE_CHECKING-only and so are excluded. The rest of the graph is layered: _types, _exceptions, _status_codes and __version__ are leaves. _urlparse, _utils, _multipart, _decoders, _content, _models, _config, _auth, _transports/*, _client, _api and _main sit in turn above them, and __init__.py is the facade at the top.",
+    "justification": "There is only one runtime cycle. It has 2 files out of 23 (9 percent), and it is a deliberate lazy import inside one class (URLPattern) in _utils.py. To break it, you remove or move one import, for example move URLPattern next to URL or into _config. All other back-references are TYPE_CHECKING-only, so the runtime graph flows one way, from leaf modules up to the client and the package facade. The two files are central utilities, not a far corner. For that reason I do not give the minimum score of 1, but the structure is clearly inside the \"clean\" band.",
+    "confidence": "high"
+   }
+  ]
+ },
+ {
+  "repo": "click",
+  "commit": "656c391b",
+  "ratings": [
+   {
+    "rating": 5,
+    "band": "tangled in places",
+    "files_in_scope": 32,
+    "connected_files": 26,
+    "cycle_files": 9,
+    "largest_cycle": 5,
+    "largest_cycle_where": "src/click (5 of 17 library files: core.py, decorators.py, shell_completion.py, termui.py, types.py; about 66% of library lines)",
+    "cuts_estimate": 4,
+    "method": "Own Python ast extractor. It resolves relative and absolute click.* imports against src/ and gives each example folder its own import root. It counts module-level and function-local imports and leaves out imports under TYPE_CHECKING and __main__ blocks. Stdlib names such as 'from types import FrameType' stay stdlib. 'from . import X' makes an edge to the submodule only, not to __init__.py. Tarjan SCC and a brute-force minimum feedback arc set per SCC. I checked the source lines of each import in the cycles and of each excluded TYPE_CHECKING import by hand. Files in scope: 17 library, 14 examples, docs/conf.py, no JS/TS. connected_files = 26 files that import at least one repository file (29 files touch an internal edge). I did not count the dynamic __import__ in examples/complex/complex/cli.py. If you count it, the examples get one more 3-file cycle.",
+    "knots": "1) A 5-file runtime cycle in the core of click. decorators.py and shell_completion.py import core.py at module level. core.py imports decorators (help_option, command, group) and shell_completion lazily inside functions, with an \"Avoid circular import\" comment. core.py imports types and termui at module level, termui imports types, and types imports shell_completion.CompletionItem lazily. Minimum cut: 2 file-to-file imports (shell_completion->core and core->decorators), about 10 import statements. 2) _compat.py and _winconsole.py: a Windows-only cycle at module level, 1 cut. 3) exceptions.py and utils.py: utils imports FileError lazily, 1 cut.",
+    "justification": "The central module core.py is in a runtime cycle with decorators, shell_completion, termui and types. These 5 of 17 library files hold about two thirds of the library code. With two small 2-file cycles, 9 of 17 library files (9 of 29 connected files) are in cycles. So the knot is in the most important part, which fits the 5-6 band. But the rest of the library (utils, _compat, exceptions, globals, formatting, _termui_impl) is layered, and the examples only import downward. Only 4 file-to-file imports (about 12 statements) break all cycles, and most of them are already deliberate lazy imports. So I put it at the low end of the band.",
+    "confidence": "medium"
+   },
+   {
+    "rating": 5,
+    "band": "tangled in places",
+    "files_in_scope": 32,
+    "connected_files": 26,
+    "cycle_files": 9,
+    "largest_cycle": 5,
+    "largest_cycle_where": "src/click (the click package, 17 files): core.py, decorators.py, shell_completion.py, termui.py, types.py. These 5 files hold about 8,200 of the 12,491 lines in the package.",
+    "cuts_estimate": 4,
+    "method": "I wrote my own extractor with the Python ast module. Scope is 32 files: 17 in src/click, 14 in examples and docs/conf.py. The tests/ folder is out. The extractor walks every statement, including function bodies. It drops imports under `if TYPE_CHECKING` / `if t.TYPE_CHECKING` and imports inside `__main__` blocks. It resolves relative and absolute imports to the most specific local module, with the src layout mapped to `click.*` and examples/complex mapped to `complex.*`. I found strongly connected components with Tarjan's algorithm on runtime edges (module-level plus function-level). I found the minimum edges to cut by brute force. I checked by hand in the source that the function-level imports are real runtime imports (core.py lines 1239, 1866, 2084, 2261, 2310; types.py line 488; utils.py line 160). I also checked that `_compat` imports `_winconsole` only under `if sys.platform.startswith(\"win\") and WIN` at line 517. I did not count the dynamic `__import__` in examples/complex/cli.py.",
+    "knots": "1. There is one 5-file group in the click core: core, decorators, shell_completion, termui and types. It has 8 internal file-pair edges. Each back-edge into it is a deliberate lazy import inside a function, and the code says \"Avoid circular import\". The edges are: core to decorators (help_option, command, group); core to shell_completion; types to shell_completion (CompletionItem). Two cuts break it: decorators to core and shell_completion to core, or the matching lazy imports.\n2. exceptions.py and utils.py form a 2-file cycle. utils imports FileError inside a function.\n3. _compat.py and _winconsole.py form a 2-file cycle that exists only on Windows.\nIf you count only module-level imports, the only cycle is _compat and _winconsole.",
+    "justification": "The cycles touch 9 of the 17 package files and about 80% of the package lines. The largest group includes core.py, the most important file. This puts the knot in the core, so the code does not fit the \"mostly tidy\" band. But every cycle closes only through a function-level lazy import that the code adds on purpose, or through a Windows-only import. Without these, the package layers cleanly: _compat, globals and utils, then exceptions, types and termui, then core, then decorators and shell_completion. Four file-pair cuts, or about 10 import statements, break all cycles. That needs no planned refactor. So the rating is at the low end of \"tangled in places\".",
+    "confidence": "medium"
+   }
+  ]
+ },
+ {
+  "repo": "rich",
+  "commit": "7d148339",
+  "ratings": [
+   {
+    "rating": 7,
+    "band": "tangled",
+    "files_in_scope": 122,
+    "connected_files": 99,
+    "cycle_files": 46,
+    "largest_cycle": 46,
+    "largest_cycle_where": "rich/ package (46 of 77 package files in scope, about 16.1k of 22.9k lines); no other cycles",
+    "cuts_estimate": 15,
+    "method": "I wrote my own extractor with the Python ast module. Scope: 122 .py files, excluding tests/ and generated files (21 rich/_unicode_data/unicode*.py tables, _versions.py, _emoji_codes.py). No JS/TS in repo. Counted module-level and in-function imports, including try/except. Skipped bodies of if TYPE_CHECKING and if __name__ == '__main__' (else branches kept), stdlib (sys.stdlib_module_names) and third-party names. Resolved relative imports, and 'from pkg import name' to the submodule if one exists, else to __init__. Scripts in examples/tools resolve against their own directory and the repo root. No implicit parent-package edges. SCCs by Tarjan. Minimum feedback edge set: an edge-disjoint cycle packing gives a lower bound of 15, and an iterated local search over orderings gives an upper bound of 15, so 15 is the exact minimum. Checked by hand: function-level imports in pretty.py, protocol.py, traceback.py, palette.py, color.py and _extension.py are real; skipped TYPE_CHECKING and __main__ imports are correctly skipped; the 23 files with no internal imports really have none. Variants: with implicit parent-package edges the SCC grows to 51; keeping the generated files leaves it at 46. 99 files import at least one repository file; 118 have at least one internal edge in either direction; 442 edges.",
+    "knots": "One SCC of 46 files: almost the whole rendering core of rich (console, text, style, segment, table, color, palette, pretty, traceback, syntax, live, panel, align, padding, markup, ansi, __init__ and others). Module-level imports alone are acyclic: every cycle closes through an import inside a function (29 such edges in the SCC). Main loops: (1) console.py is a hub. Console methods import pretty, rule, status, traceback, json, scope, jupyter and _windows_renderer inside functions, and those modules import console at module level. (2) rich/__init__.py get_console() imports console inside the function, while jupyter, pretty and traceback import from rich. (3) The __rich__ methods of the data types color.py, palette.py and terminal_theme.py call into style, text and table. (4) text.py imports markup, ansi and containers inside functions, and they import text back. Leaf helpers (_loop, _pick, errors, cells, repr) and top-level renderables (progress, markdown, layout, tree, prompt, logging) stay outside the SCC.",
+    "justification": "The core of the package is one 46-file runtime knot: 60% of the rich/ files and about 70% of its lines. console.py, text, style, table and the main renderables all reach each other. The minimum cut is 15 imports spread over about 12 files. Several cuts need code to move, for example the convenience methods on Console and the __rich__ demo methods on Color and Palette. That needs a planned refactor, which fits the 7 to 8 band. I do not go higher: the module-level graph is cleanly acyclic, the authors use deferred imports on purpose, leaf utilities and the higher-level renderables stay outside the knot, and the 36 examples are pure consumers.",
+    "confidence": "high"
+   },
+   {
+    "rating": 7,
+    "band": "tangled",
+    "files_in_scope": 122,
+    "connected_files": 118,
+    "cycle_files": 46,
+    "largest_cycle": 46,
+    "largest_cycle_where": "rich/ library package (46 of its 77 in-scope files, 60%; includes console, text, style, segment, color, table, pretty, traceback, __init__)",
+    "cuts_estimate": 15,
+    "method": "I wrote my own extractor with the Python ast module. It resolves relative and absolute imports to repository files, treating \"from X import name\" as a submodule edge when the name is a submodule. It counts imports at module level and inside functions. It skips \"if TYPE_CHECKING:\" bodies (keeping else branches), \"if __name__ == '__main__':\" blocks, the standard library and third-party packages. I left out the tests/ folder (67 files) and 23 generated files: 21 rich/_unicode_data/unicode*.py tables (\"Auto generated by tools/make_width_tables.py\"), plus _versions.py and _emoji_codes.py, which the tools/ scripts write. That gives 122 files and 442 edges. I found the SCCs with Tarjan's algorithm. I got the exact minimum feedback arc set by MILP with cycle-constraint generation in scipy. I checked by hand:\n- the in-function imports in palette.py, color.py, text.py, protocol.py, pretty.py and _extension.py;\n- the module-level \"from . import get_console\" in jupyter.py and pretty.py;\n- all 23 files with no outgoing edges. Every grep hit in those files was in a __main__ block, a string literal, a TYPE_CHECKING block or a generated file.",
+    "knots": "There is one runtime SCC of 46 files in the core of rich. The module-level graph is acyclic. All cycles close through 29 lazy imports inside functions. The main closers are:\n- console.py imports pretty, traceback, rule, status, json, scope, jupyter and the _windows* modules inside Console methods;\n- text.py imports markup and ansi inside methods;\n- color.py and palette.py import style, text and table inside __rich__ methods;\n- pretty.py and protocol.py import console inside functions;\n- _extension.py imports pretty and traceback inside a function;\n- traceback.py imports rich/__init__ inside a function.\nModule-level imports then close the loops: jupyter.py and pretty.py import rich/__init__, and __init__ imports _extension. style imports color, color imports _palettes, then palette, then text. text is the top hub (22 incoming edges in the SCC), with style (22) and console (27 outgoing edges). Of the 15 minimum cuts, 9 are function-level imports and 6 are module-level imports.",
+    "justification": "The rubric counts imports inside functions. With them, the core of the library is one strongly connected group: console, text, style, segment, color, table, pretty, traceback, live, syntax and the package __init__. This is 46 of 77 package files (60%) and 39% of all connected files. The examples, tools and benchmarks are acyclic leaves. Breaking the group needs at least 15 import changes, and several sit in public convenience APIs such as Console.rule, Console.status, print_exception, Text.from_ansi and the __rich__ methods. That is a planned refactor. The module-level imports are layered on purpose, and the cycle-closing imports are a known small set of lazy imports. For these reasons I rate at the low end of the 7 to 8 band, not higher.",
+    "confidence": "medium"
+   }
+  ]
+ },
+ {
+  "repo": "pydantic",
+  "commit": "779f9c03",
+  "ratings": [
+   {
+    "rating": 7,
+    "band": "tangled",
+    "files_in_scope": 73,
+    "connected_files": 61,
+    "cycle_files": 34,
+    "largest_cycle": 32,
+    "largest_cycle_where": "pydantic package: 32 of its 55 files, across the top level, _internal and plugin. It holds main, fields, types, json_schema, type_adapter, dataclasses, config, errors, root_model, functional_validators, _generate_schema, _model_construction, _fields, _decorators, _utils, _typing_extra and others.",
+    "cuts_estimate": 14,
+    "method": "I wrote my own ast extractor and analyser. Scope is 68 Python files and 5 JS files. The Python files are pydantic/, pydantic-core/python/pydantic_core, docs/plugins, release, .github/actions and 2 pydantic-core scripts. The JS files have no internal imports.\n\nThe extractor counts imports at module level and inside functions. It skips the body of \"if TYPE_CHECKING:\" but keeps its else branch, and it skips __main__ blocks. It resolves relative imports. It maps \"from pkg import submod\" to the submodule. It treats stdlib names as external, also where a same-named file exists in the package. A sibling bare import counts only in docs/plugins, which has no __init__.\n\nTarjan SCC gave 61 connected files (53 with an outgoing import). A greedy heuristic plus simulated annealing found a 13-edge cut for the big SCC. A disjoint-cycle search found 13 edge-disjoint cycles, so 13 is exact; the pydantic_core pair adds 1.\n\nThe default run is strict and does not follow pydantic's lazy __getattr__ re-exports. A variant that follows them gave the same 32-file SCC, with a cut of about 16. I checked 9 edges by hand, for example _typing_extra.py:110 '# circ. import', _core_metadata.py:56, json_schema.py:1776-1777, _import_utils.py:18, _model_construction.py:159 and core_schema.py:30.",
+    "knots": "1) The main knot is 32 files, with 161 internal edges. The module-level imports alone form a DAG. 23 deferred imports inside functions close the cycles, and most of them go upward from pydantic/_internal into the public modules. Examples:\n- _decorators, _fields, _signature, _model_construction and _import_utils import fields.py.\n- _core_utils, _mock_val_ser and _generate_schema import dataclasses.py.\n- _model_construction imports root_model.\n- _core_metadata imports json_schema.\n- json_schema imports main, type_adapter and _dataclasses inside functions.\n- functional_validators imports _generate_schema.\n- _typing_extra and _utils import each other.\n- plugin/_schema_validator imports plugin/__init__.\nThe minimum cut is 13 edges.\n2) A 2-file cycle in pydantic_core: __init__.py imports core_schema.py at module level, and core_schema.py imports pydantic_core in the runtime else branch of TYPE_CHECKING (line 30). The cut is 1 edge.\nOutside the knots are the peripheral modules: networks, functional_serializers, aliases, warnings, version, experimental/*, mypy plugin, _validate_call, _namespace_utils, _forward_ref, _schema_gather, docs, release and scripts.",
+    "justification": "The whole runtime core of pydantic is one strongly connected component of 32 files. That is 58% of the package and 52% of all connected files. It holds BaseModel, FieldInfo, types, JSON schema, TypeAdapter, dataclasses and the schema generator. At least 13 imports must change to break it, and most of them are deferred upward imports from _internal into the public modules. That fits \"core is one knot, planned refactor with many import changes\". I did not go higher because the module-level imports are strictly layered (acyclic), the cycles are deliberate deferred imports, and about 40% of the code (peripheral modules, experimental, docs, release) is outside the knot.",
+    "confidence": "high"
+   },
+   {
+    "rating": 7,
+    "band": "tangled",
+    "files_in_scope": 73,
+    "connected_files": 61,
+    "cycle_files": 34,
+    "largest_cycle": 32,
+    "largest_cycle_where": "pydantic package (pydantic/ and pydantic/_internal/, plus pydantic/plugin). It holds 32 of the 55 files in the package and about 80% of its lines (23.8k of 29.8k).",
+    "cuts_estimate": 14,
+    "method": "I wrote my own extractor with the Python ast module. Scope is 68 .py files and 5 JS files, with tests and .pyi stubs left out. The 5 JS files have no internal imports; worker.js loads only a CDN URL. Import roots are the repo root and pydantic-core/python. I resolved relative imports, \"from pkg import submodule\" and sibling imports in scripts. I counted imports at module level and inside functions. I skipped the bodies of \"if TYPE_CHECKING:\" and \"if __name__ == '__main__':\", and kept their else branches. Stdlib and third-party imports were dropped. I found the SCCs with Tarjan's algorithm. For the minimum cut, a greedy pack of edge-disjoint cycles gave a lower bound of 13 and simulated annealing gave an upper bound of 13, so 13 is exact for the big SCC; the pydantic_core pair needs 1 more. I checked edges by hand, for example _utils.py:22, _typing_extra.py:110 (comment \"circ. import\"), json_schema.py:1777 and :2576, _import_utils.py:18, and the TYPE_CHECKING exclusion in main.py. Two sensitivity runs changed little. Edges to parent __init__ files add only a pydantic/__init__ and version pair. Resolving the lazy __getattr__ imports in pydantic/__init__ leaves the SCC at 32 files.",
+    "knots": "1) A 32-file SCC holds the whole core of pydantic: main, fields, types, config, dataclasses, json_schema, type_adapter, root_model, errors, functional_validators, plugin, and 20 _internal modules (_generate_schema, _model_construction, _fields, _decorators, _utils, _typing_extra, _repr and others). The graph has 161 edges inside the SCC. Only 23 of them are imports inside functions, and the rest are at module level. The module-level graph is acyclic, so the knot is closed only by deferred imports. Low-level helpers import high-level public modules lazily. Examples are _import_utils -> fields/BaseModel, _typing_extra -> _utils, json_schema -> main/type_adapter, _decorators/_fields -> fields and _generate_schema -> functional_validators/dataclasses. 2) A 2-file cycle in pydantic-core/python/pydantic_core: __init__ <-> core_schema, through a runtime else branch next to TYPE_CHECKING.",
+    "justification": "Under the rubric, imports inside functions count. With them, the core of pydantic is one SCC of 32 files. It covers 58% of the package files and about 80% of its lines, and it includes every central module. 34 of the 61 connected files are in cycles. Breaking the SCC needs at least 13 import removals or inversions, and the bounds prove that number. Many of these cuts are deliberate deferred imports of BaseModel, FieldInfo and dataclasses from low-level internals. Removing them needs real restructuring, such as registries or protocols, so it is a planned refactor. I did not give 8 or more because the module-level graph is acyclic and there is clear layering at import time. Leaf modules such as aliases, warnings, networks and experimental also stay outside the knot.",
+    "confidence": "high"
+   }
+  ]
+ },
+ {
+  "repo": "sympy",
+  "commit": "25840cae",
+  "ratings": [
+   {
+    "rating": 8.5,
+    "band": "badly tangled",
+    "files_in_scope": 893,
+    "connected_files": 817,
+    "cycle_files": 603,
+    "largest_cycle": 532,
+    "largest_cycle_where": "sympy package (532 of its 868 in-scope files, 61%). It spans core, polys (107), matrices (44), printing (36), plotting (29), assumptions, functions, solvers, sets, simplify, integrals, series, tensor, combinatorics, ntheory, vector, logic and geometry. Most of these packages are 70 to 100% inside the group.",
+    "cuts_estimate": 575,
+    "method": "I wrote my own extractor with the Python ast module. It uses an iterative walk over 893 in-scope .py files. Out of scope: tests/test folders, test_*.py, *_test.py, tests.py, conftest.py, the generated ANTLR parsers in parsing/latex/_antlr and parsing/autolev/_antlr, and the vendored sympy/multipledispatch (named in LICENSES_BUNDLED.txt). The extractor counts module-level and function-level imports. It drops the bodies of \"if TYPE_CHECKING:\" and \"if __name__ == '__main__':\" blocks, stdlib and third-party imports, and the missing generated sympy._version. It resolves relative imports from the package path. Script directories (release/, doc/ext, bin/) use their own directory as sys.path[0]. For \"from pkg import name\", the edge goes to the submodule only if pkg/__init__ does not rebind the name to some other object. If it does, the edge goes to __init__.py. I found SCCs with an iterative Tarjan algorithm. For the cuts, I took an upper bound from Eades-Lin-Smyth ordering plus insertion local search, and a lower bound from greedy edge-disjoint cycle packing. Robustness checks: (a) I followed barrel re-exports to the file that defines each name: largest SCC 472, cut bounds 521 to 580. (b) I removed all __init__.py files: largest SCC 368 to 406. (c) Module-level imports only: largest SCC 258, cuts 80 to 107. I checked about 25 edges and 10 zero-dependency files by hand in the source, for example core/numbers.py:4065, utilities/iterables.py:2024 and core/__init__.py.",
+    "knots": "1. The main knot has 532 files and 4,985 internal file-pair edges. It contains 378 mutual pairs of files that import each other. In most of these pairs, one direction is a lazy import inside a function, and these lazy imports point up the layers. For example, core/numbers.py imports functions/elementary/miscellaneous.py, core/exprtools.py imports polys/polytools.py, utilities/iterables.py imports sets/sets.py, and polys/polytools.py imports polys/rootoftools.py. The package __init__.py files that re-export names also close many loops (sympy/__init__, core/__init__, polys/__init__). Even without the lazy imports, a 258-file group remains that cycles at import time. Most of it is in polys and matrices.\n2. The smaller knots are: sympy/stats (22 files), physics/vector with mechanics (14), physics/quantum (12), liealgebras (8), physics/mechanics (7), and four 2-file pairs (holonomic, matrices/common with matrices/matrices, quantum/hilbert with qexpr, parsing/smtlib/lark).\n3. The packages around the edge sit on top of the main knot and do not form one large cycle with it: most of physics, parsing, stats, liealgebras, external, codegen, and the bin, release and doc scripts.",
+    "justification": "70% of the files that have any link are in cycles. A single group holds 532 of the 868 package files (61%), and it includes almost every core algebra package. The cut needs at least 550 file-pair imports to be removed or inverted, which I found from edge-disjoint cycles, and the heuristic gives about 600. The result stays the same if I follow re-exports (472 files) or drop every __init__.py (406 files). Even at import time, 258 files cycle. This fits \"the core is one knot, and breaking it needs a planned refactor with many import changes\", at the top of that band. I did not give 9 to 10 because the outer packages (physics, parsing, stats, liealgebras, scripts) are still layered above the knot. Also, most module-level imports go down, and the cycles come mainly from lazy imports that go up.",
+    "confidence": "high"
+   },
+   {
+    "rating": 8.5,
+    "band": "badly tangled",
+    "files_in_scope": 883,
+    "connected_files": 804,
+    "cycle_files": 602,
+    "largest_cycle": 531,
+    "largest_cycle_where": "sympy package (531 of 855 package files, 62%). It spans 31 of 46 top-level subpackages. Share of each subpackage in the knot: polys 107/123, matrices 44/49, printing 36/40, solvers 22/24, sets 16/17, assumptions 26/28, functions 26/33, simplify 14/17, core 24/45, plotting 29/35, tensor 22/27, combinatorics 21/25, vector 15/15. The top-level sympy/__init__.py is also in it.",
+    "cuts_estimate": 600,
+    "method": "I wrote my own extractor with the Python ast module (python3 -I). It collects Import and ImportFrom at module level and inside functions and classes, and it skips \"if TYPE_CHECKING:\" bodies (405 imports) and \"__main__\" blocks (7). Names in sys.stdlib_module_names are skipped, also when a local file has the same name. Relative imports are resolved against the package. Absolute imports must resolve exactly to a repo file. The edge for \"from pkg import name\" goes to pkg/name.py if it is a submodule, else to pkg/__init__.py. Parent packages are not added, as in grimp. Excluded: 723 test files, the _antlr folders, ask_generated.py, resolvent_lookup.py and vendored numpydoc. Included: bin, doc and release scripts. I used iterative Tarjan SCC, a greedy Eades-Lin-Smyth FAS with local search for the upper bound, and edge-disjoint cycle packing for the lower bound. Checks: a module-level-only graph, a graph that resolves re-exports, and about 15 edges and zero-dependency files that I read in the source.",
+    "knots": "1) The main knot has 531 files and 5081 internal edges, of which 3218 cross subpackages. Core modules import upward inside functions. For example, core/expr.py imports solvers, simplify, polys, series and sets, and core/mod.py imports functions. Higher layers import core at module level. polys and functions import each other at module level, for example polys/numberfields/minpoly.py imports functions. Some modules do \"from sympy import X\" at module level, which closes cycles through sympy/__init__.py: functions/special/hyper.py, geometry/util.py, integrals/meijerint.py and simplify/fu.py. 2) There are smaller separate knots: stats (22 files), physics (14, 12 and 7 files), liealgebras (8) and four pairs. 3) Physics, stats, parsing and liealgebras mostly sit on top as layers that are not in the main knot.",
+    "justification": "Runtime imports count under the rubric, and function-level imports are runtime imports. With them, 602 of 883 files are in cycles. One SCC holds 531 files, 62% of the package, and 31 of 46 subpackages are cyclic at package level. The knot is the core of the library: polys, matrices, core, functions, solvers, simplify, printing and assumptions are 53 to 94% inside it. To break it, at least 401 imports must change (edge-disjoint cycle bound), and the heuristic estimate is about 600. The result holds in other checks: with re-exports resolved, the knot still has 472 files. With module-level imports only, it has 259 files. I do not give 9 or above, because physics, stats, parsing and the scripts still form real layers on top.",
+    "confidence": "high"
+   }
+  ]
+ },
+ {
+  "repo": "django",
+  "commit": "75c35645",
+  "ratings": [
+   {
+    "rating": 7,
+    "band": "tangled",
+    "files_in_scope": 948,
+    "connected_files": 643,
+    "cycle_files": 248,
+    "largest_cycle": 181,
+    "largest_cycle_where": "The core framework of the django package. The knot has 59 files from django/db, 40 from django/core, 34 from django/utils, 12 from django/template, 9 from django/forms (all of them) and 7 from django/urls (all of them). It also has django/http, django/apps, django/conf, django/dispatch and django/__init__.py. This is 179 of the 398 core files (45%), not counting contrib and conf/locale.",
+    "cuts_estimate": 110,
+    "method": "I wrote my own extractor with the Python ast module.\n- Scope: 926 Python files, plus 22 non-vendor JS files that have no imports (they use globals). Tests, js_tests and vendor are left out. django/test is kept, because it is library code.\n- Edges: module-level and function-level imports both count. \"if TYPE_CHECKING\" and \"__main__\" blocks are skipped. Relative imports are resolved. \"from pkg import submodule\" maps to the submodule. The roots are the repo, scripts/, docs/ and docs/_ext, and stdlib names are filtered out.\n- Analysis: an iterative Tarjan SCC. Cuts come from an Eades-Lin-Smyth order with local search (upper bound 119). A greedy count of edge-disjoint cycles gives the lower bound (102).\n- I checked about 15 edges by hand in the source.\n- Variants: with only module-level imports, the largest SCC is 35 files (db/models) and 65 files are in cycles. If parent __init__ edges are added, the largest SCC is 201.",
+    "knots": "1) A core knot of 181 files that runs utils -> conf -> urls -> core.checks -> db.models -> forms -> template -> utils. Many of its links are function-level imports that Django defers on purpose to avoid import-time cycles. Examples: utils/text.py:109 imports utils.html, and utils/html.py:107 imports core.serializers.json, which imports db.models. Also forms/widgets.py:348 imports db.models.expressions, and db/models/fields/related.py:5 imports django.forms. It is not one hub: if all edges of django/__init__.py are removed, 165 files stay in the knot. If utils is limited to depending only on utils, 140 stay. The knot needs 65 to 82 cuts.\n2) contrib/gis: 15 files.\n3) contrib/admin: 14 files.\n4) contrib/postgres: 7 files.\n5) Small cycles of 2 to 4 files in the oracle, sqlite3 and postgresql backends, django/tasks, django/test, auth, sessions, flatpages and migrations writer/serializer.",
+    "justification": "With function-level imports counted, one SCC of 181 files covers 45% of the core framework: all of forms, urls, apps and dispatch, most of utils and http, and half of db. That matches \"the core is one knot\". To break it needs about 65 to 82 import removals, and about 110 for the whole repo, so a planned refactor is necessary. Contrib (340 files), the database backends and the management commands mostly sit on top in layers. Of the connected files, 36% are in cycles, so this is not 9 to 10. With only module-level imports, the knot shrinks to 35 files in db/models, which means much of the runtime tangle comes from deliberate deferred imports. That keeps the rating at 7, not 8.",
+    "confidence": "medium"
+   },
+   {
+    "rating": 7,
+    "band": "tangled",
+    "files_in_scope": 948,
+    "connected_files": 643,
+    "cycle_files": 248,
+    "largest_cycle": 181,
+    "largest_cycle_where": "django core framework (outside contrib): db/models 40, core 40 (checks, files, mail, cache, serializers), utils 34, db/migrations 14, template 12, forms 9, urls 7, views 4, http 4, apps 3, conf 2, dispatch 2. That is 179 of the 377 connected non-contrib, non-locale django files (47%).",
+    "cuts_estimate": 110,
+    "method": "I wrote my own extractor. It uses the Python ast module and walks every Import and ImportFrom node, also inside functions. It skips the bodies of \"if TYPE_CHECKING:\" and \"if __name__ == '__main__':\" but keeps their else branches. It resolves relative imports by package level. For \"from X import Y\", the edge goes to X.Y when Y is a module, and to X when Y is not. It resolves absolute names only against the repo root (django) and the sys.path entries that the scripts use (docs, docs/_ext, scripts), so stdlib names such as \"import html\" in django/utils/html.py stay external. Nothing was left unresolved. The scope is 926 .py files and 22 non-vendor JS files. The JS files are browser global scripts with no imports. Tests, tests.py, vendor folders and js_tests are left out. I kept django/test because it is library code. Leaving it out removes only one 4-file cycle. An iterative Tarjan finds the SCCs. A second script bounds the minimum feedback arc set: an edge-disjoint shortest-cycle packing gives the lower bound, and greedy ordering with local search gives the upper bound. The bounds are 102 to 115 file-to-file edges. I checked about 15 edges by hand in the source and all of them were real.",
+    "knots": "1) A knot of 181 files covers the framework core. Inside it, db/models (models, fields, query, sql, expressions, lookups, functions) is a 35-file knot even when I count only module-level imports. Function-level imports pull in the rest: migrations, core.checks, core.files, core.mail, template, forms, urls and http. Low-level utils also import upward into higher layers: utils/translation/trans_real.py imports apps, and utils/autoreload.py imports django, apps and core.signals at module level. utils/html.py imports core.validators, utils/cache.py imports http and core.cache, and utils/log.py imports core.mail. conf/__init__.py imports urls inside a function. If I remove the 20 upward edges out of utils, conf and dispatch, a 106-file knot is still left. 2) A 15-file knot in contrib/gis joins geos and gdal through their __init__ re-exports. 3) A 14-file knot in contrib/admin joins __init__, options, sites, helpers, utils, filters, widgets, views/main and templatetags. 4) There are smaller knots in contrib/postgres (7 files), the oracle backend (4), tasks (4), test (4) and the sqlite3 backend (3), plus 8 two-file pairs. The graph has 73 mutual pairs in total, and 40 of them are a package __init__ re-export with a submodule that imports it back.",
+    "justification": "One 181-file strongly connected component holds 47% of the connected core framework: db.models, utils, core, forms, urls, template and http. Low-level utils import upward into apps, core and http. To break all cycles, 65 to 78 edges must be removed in this knot alone, and 102 to 115 in total. This matches \"the core of the codebase is one knot\" and needs a planned refactor. The periphery is mostly layered: most database backends, views, middleware and contrib apps sit outside cycles, and 64% of connected files are acyclic. Thus it is not 8 or higher. With module-level imports only, the knot shrinks to 35 files. This shows that many cycles depend on deliberate lazy imports, but the rubric counts those imports.",
+    "confidence": "medium"
+   }
+  ]
+ },
+ {
+  "repo": "black",
+  "commit": "c518f0f3",
+  "ratings": [
+   {
+    "rating": 3,
+    "band": "mostly tidy",
+    "files_in_scope": 57,
+    "connected_files": 40,
+    "cycle_files": 8,
+    "largest_cycle": 4,
+    "largest_cycle_where": "src/blib2to3 (driver.py, parse.py, pygram.py, pytree.py), 4 of the 11 files in blib2to3, a fork of the stdlib lib2to3",
+    "cuts_estimate": 3,
+    "method": "I wrote my own extractor with Python ast. It reads all non-test .py files and leaves out tests/ and the generated src/black/_width_table.py. Import roots are src/ and the repo root. The extractor counts imports at module level and inside functions. It skips \"if TYPE_CHECKING:\" blocks and __main__ guards, and drops stdlib and third-party names. \"from pkg import name\" goes to the submodule if one exists, otherwise to pkg/__init__.py. I found the SCCs with Tarjan and got the minimum number of cuts per SCC by exact brute force. I read each edge inside the cycles in the source. I grepped the files with no dependencies and found one missed sibling import, release_tests.py to release.py, which closes no cycle. In a sensitivity run, every import of a submodule also counted as an import of its parent __init__.py. That run gives one 16-file black SCC, which is only an artefact of that convention.",
+    "knots": "1. blib2to3: pygram imports pgen2.driver, driver imports parse and pytree, parse imports pytree, and pytree.type_repr imports pygram inside the function. That last import is a debug-repr helper that came with the lib2to3 fork. Removing 1 import breaks the cycle. 2. black/nodes.py imports black/strings.py at module level, and two functions in strings.py import black.nodes.syms. Removing 1 import breaks it. 3. black/__init__.py imports black.concurrency inside a function (multi-file path only), and concurrency.py imports WriteBack and format_file_in_place from black at module level. Removing 1 import breaks it.",
+    "justification": "black has 3 small runtime cycles of 4, 2 and 2 files. Together they hold 8 of the 40 connected files. Removing one import breaks each cycle, so 3 cuts break them all. Two cycles close through deliberate imports inside functions, and the third comes from the lib2to3 fork. Two cycles touch core modules (black/__init__.py, nodes.py, strings.py), so the code is not perfectly clean. The rest of the graph is layered: mode and const sit under nodes, strings and brackets, which sit under lines, trans and linegen, which sit under __init__. blib2to3 sits under black and never imports it. There is no large knot, so the rating is at the low end of \"mostly tidy\".",
+    "confidence": "high"
+   },
+   {
+    "rating": 3,
+    "band": "mostly tidy",
+    "files_in_scope": 56,
+    "connected_files": 32,
+    "cycle_files": 8,
+    "largest_cycle": 4,
+    "largest_cycle_where": "src/blib2to3 (pytree.py, pygram.py, pgen2/driver.py, pgen2/parse.py): 4 of 11 files in blib2to3. In src/black (24 files) the largest cycle has 2 files.",
+    "cuts_estimate": 3,
+    "method": "I wrote my own extractor and analyser. Both use the Python ast module. The extractor walks every statement, so it also finds imports inside functions. It skips 'if TYPE_CHECKING:' and __main__ guard bodies but keeps their else branches. It resolves absolute imports against src/ and the repository root, script-local imports against the script folder, and relative imports from the package path. For 'from X import Y', it uses submodule X.Y if that file exists, else X. I do not count the implicit run of a parent __init__. I found no JS or TS files. Scope: 56 .py files. I left out tests/ (including tests/data), scripts/release_tests.py (a unittest module) and the generated src/black/_width_table.py. I used iterative Tarjan for the SCCs and an exact subset DP for the minimum feedback arc set. I checked 12 random edges, all cycle edges and all 24 files with no dependencies against the source and grep. Without blib2to3 as vendored code: 45 files, 4 files in 2 cycles, 2 cuts.",
+    "knots": "1) blib2to3, 4 files: pytree.type_repr() imports pygram inside the function. pygram imports pgen2.driver at module level, and driver and parse import pytree at module level. Removing the one lazy import pytree->pygram breaks it. The TYPE_CHECKING import parse->driver is correctly not counted. 2) black/nodes.py <-> black/strings.py: nodes imports strings at module level (line 11). strings imports 'syms' from nodes inside two functions (lines 466 and 484). 3) black/__init__.py <-> black/concurrency.py: concurrency imports WriteBack and format_file_in_place from the package root at module level (line 25). __init__ imports reformat_many lazily inside a function (line 855). Each knot is a deliberate deferred import that avoids an import-time cycle, and one edge breaks each knot.",
+    "justification": "The code has three small runtime cycles of 4, 2 and 2 files, so 8 of 56 files (14%) are in a cycle. Three import changes break all of them. Each cycle exists only because of a function-level import, and each is broken by moving one function or constant: the type_repr lookup, syms, or WriteBack and format_file_in_place. The rest of black is layered and flows one way: mode and strings, then nodes, then lines, then linegen and trans, then __init__. The cycles do touch core modules (nodes, the package root, pytree), which keeps the rating out of the \"clean\" band. But they are small and cheap to break. That fits \"mostly tidy\" at the low end.",
+    "confidence": "high"
+   }
+  ]
+ },
+ {
+  "repo": "fastapi",
+  "commit": "2d6a8849",
+  "ratings": [
+   {
+    "rating": 3.5,
+    "band": "mostly tidy",
+    "files_in_scope": 565,
+    "connected_files": 405,
+    "cycle_files": 14,
+    "largest_cycle": 9,
+    "largest_cycle_where": "fastapi/ core package (54 files): __init__, applications, routing, dependencies/utils, openapi/utils, utils, _body_limit, exception_handlers, telemetry/_asgi",
+    "cuts_estimate": 4,
+    "method": "I wrote my own extractor with the Python ast module. It reads 562 Python files: fastapi/ 54, docs_src/ 486, scripts/ 22. It leaves out tests/, scripts/tests and test_*.py or conftest.py files. It counts module-level and function-level imports. It skips imports under \"if TYPE_CHECKING:\" and \"if __name__ == '__main__':\", and it skips stdlib and third-party imports. It resolves relative imports and absolute imports from the repo root. \"from pkg import name\" goes to the submodule if one exists, else to pkg/__init__.py, as grimp does. Implicit execution of a parent __init__ is not an edge. Three JS files have no internal imports, and termynal.js is vendored, so I left it out. I found the SCCs with Tarjan's algorithm. I found the minimum feedback arc set of each SCC by brute force. I read the back-edge lines in the source by hand. I also checked sample files with no dependencies (the fastapi imports in exceptions.py are inside docstrings). Sensitivity check: if implicit parent-__init__ edges count, one SCC holds 30 of the 54 core files.",
+    "knots": "1) A 9-file SCC around the package facade fastapi/__init__.py. __init__ re-exports applications and routing, and they reach openapi/utils, dependencies/utils, utils, exception_handlers, _body_limit and telemetry/_asgi. Two back edges close the loop. fastapi/utils.py:9 has \"import fastapi\", which it uses only for fastapi.exceptions.FastAPIError. fastapi/telemetry/_asgi.py:7 has \"from fastapi import __version__\". If you remove these 2 edges, the SCC is gone. 2) A 5-file SCC: _compat/__init__, _compat/v2, params, datastructures, openapi/models. The cause is fastapi/_compat/v2.py:18, which imports lenient_issubclass through the _compat/__init__ facade and not from .shared. Deferred imports inside functions add to it: \"from fastapi import params\" in v2.py (lines 374 and 433) and \"from ._compat.v2 import\" in datastructures.py:153. This SCC needs 2 edge cuts. There are no cycles in docs_src (476 one-way edges into fastapi) or in scripts.",
+    "justification": "Only 14 of 405 connected files (3.5%) are in cycles, and all 14 are in the core fastapi package (14 of 54 files). The largest SCC has 9 files. It includes central modules (applications, routing, dependencies/utils, openapi/utils), so the cycles are in the core. But both SCCs come from imports back into package facades (__init__ re-exports) and a few deferred function-level imports. A brute-force search shows that 2 file edges per SCC (4 in total, about 5 import statements) break every cycle. These are trivial changes, not a planned refactor. The rest of the code is cleanly layered. That gives \"mostly tidy\", raised a little because the cycles are in the core.",
+    "confidence": "high"
+   },
+   {
+    "rating": 4,
+    "band": "mostly tidy",
+    "files_in_scope": 566,
+    "connected_files": 405,
+    "cycle_files": 14,
+    "largest_cycle": 9,
+    "largest_cycle_where": "fastapi/ core library package (54 files): __init__, applications, routing, dependencies/utils, openapi/utils, utils, exception_handlers, _body_limit, telemetry/_asgi",
+    "cuts_estimate": 4,
+    "method": "I wrote my own extractor with the Python ast module. Scope is 562 .py files and 4 .js files. Tests are out: tests/, scripts/tests/, test_*.py, conftest.py. The scope keeps docs_src, scripts and docs JS. The extractor counts module-level and function-level imports. It skips TYPE_CHECKING blocks, __main__ guards, stdlib names and third-party names. It resolves relative imports, dotted absolute imports and script-directory imports. An edge from \"from pkg import name\" goes to pkg/name.py if that submodule exists, otherwise to pkg/__init__.py. Implicit loads of parent packages are not edges. I used an iterative Tarjan SCC and an Eades-Lin-Smyth cut estimate, and proved the minimum cut with edge-disjoint cycles. I checked 15 random edges and all cycle edges against the source lines. I also checked zero-dependency files: the imports in fastapi docstrings are not real imports, and the JS files import nothing internal. Sensitivity: without function-level imports, 11 files are in cycles. If implicit parent-package __init__ loads are edges, one SCC of 30 files forms.",
+    "knots": "1) A 9-file SCC in the core. It is a barrel back-edge: fastapi/__init__.py re-exports applications and routing. Two modules below them import the package root: fastapi/utils.py line 9 has \"import fastapi\" (it uses fastapi.exceptions.FastAPIError), and fastapi/telemetry/_asgi.py line 7 has \"from fastapi import __version__\". If these 2 imports go, the cycle breaks. 2) A 5-file SCC: fastapi/_compat/__init__.py, _compat/v2.py, params.py, datastructures.py and openapi/models.py. _compat/v2.py line 18 imports lenient_issubclass from its own package __init__, and the __init__ re-exports v2. Lazy function-level imports (v2 imports params, datastructures imports v2) close a second loop. This needs 2 cuts. Most docs_src example files are leaves that import fastapi. They are not in a cycle.",
+    "justification": "Only 14 of 566 in-scope files (about 3% of connected files) are in cycles. Both cycles are in the core library package: 14 of its 54 files, and the largest is 9 files (17%). That keeps the score above the clean band. But neither cycle is a structural knot. Each comes from package-root re-exports plus one or two back-imports, such as \"import fastapi\" for one exception name or \"from fastapi import __version__\". The minimum fix is 4 import changes and needs no planned refactor. The rest of the package, the docs examples and the scripts are layered. That fits \"mostly tidy\", at the top end because the cycles touch routing and applications.",
+    "confidence": "high"
+   }
+  ]
+ },
+ {
+  "repo": "scrapy",
+  "commit": "585bfeca",
+  "ratings": [
+   {
+    "rating": 4.5,
+    "band": "mostly tidy",
+    "files_in_scope": 218,
+    "connected_files": 204,
+    "cycle_files": 33,
+    "largest_cycle": 27,
+    "largest_cycle_where": "scrapy package core data model: scrapy/__init__.py, 11 of 13 files in scrapy/http, all of scrapy/spiders and scrapy/selector, scrapy/responsetypes.py, and 8 files in scrapy/utils (asyncio, defer, reactor, log, request, spider, iterators, _download_handlers). About 13% of the 209-file package.",
+    "cuts_estimate": 11,
+    "method": "Own extractor with the Python ast module over 218 files (scrapy/, docs/ without conftest, extras/; no JS/TS present). Resolved absolute, relative and 'from pkg import submodule' imports to files. Counted module-level and function-level imports. Dropped imports under 'if TYPE_CHECKING:' (else branch kept), inside __main__ guards, and stdlib or third-party imports. Script dirs handled (docs/_ext on sys.path). An edge goes to the named module only, not to parent __init__ files. Tarjan SCC, then exact minimum feedback arc set per SCC by lazy cycle generation and branch-and-bound hitting set (greedy Eades-Lin-Smyth gave 12, exact 11). Checked 12 random edges and all cycle edges in the source. Confirmed TYPE_CHECKING exclusion and the 14 unconnected files by hand. Sensitivity: module-level only gives 22-file SCC and 6 cuts; adding parent-package __init__ edges gives 41-file SCC and 20 cuts.",
+    "knots": "1) Root facade: scrapy/__init__.py imports http, selector and spiders, and three files import the root back (http/request/__init__.py 'import scrapy' docs workaround, utils/log.py for __version__, utils/request.py 'from scrapy import Request, Spider'). These three back-edges join all the inner cycles into one 27-file SCC; removing them splits it into 7, 5 and 3 files. 2) Response and Selector: http/__init__ barrel, the text-type responses and selector/unified.py (imports the response classes) with a function-level 'circular import' of Selector in response/text.py (7 files). 3) Spiders barrel: spiders/__init__.py re-exports crawl/feed/sitemap at its end, which import Spider back, plus utils/spider.py (5 files). 4) utils asyncio/defer/reactor triad with lazy imports (3 files). 5) Small pairs: crawler.py and signalmanager.py, linkextractors/__init__.py and lxmlhtml.py, pipelines/files.py and images.py.",
+    "justification": "About 84% of the connected code is layered: the engine, core, middlewares, extensions, commands and settings are outside every cycle. The one knot (27 files, 13% of the connected files) is in the core data model (Request, Response, Spider, Selector), so the rating is above 3 to 4. But the knot is shallow. Three back-imports into the root facade glue it together, and removing them leaves cycles of 7 files or fewer. The exact minimum is 11 import removals for the whole repo, so no large planned refactor is necessary. The cycles that remain are small and deliberate, and the maintainers mark most of them with \"circular import\" comments.",
+    "confidence": "medium"
+   },
+   {
+    "rating": 4.5,
+    "band": "mostly tidy",
+    "files_in_scope": 218,
+    "connected_files": 204,
+    "cycle_files": 33,
+    "largest_cycle": 27,
+    "largest_cycle_where": "scrapy package (27 of 209 files). It spans scrapy/__init__.py, 11 of 13 scrapy/http files, all 4 scrapy/spiders files, both scrapy/selector files, responsetypes.py and 8 scrapy/utils files (defer, asyncio, reactor, log, request, spider, iterators, _download_handlers).",
+    "cuts_estimate": 11,
+    "method": "I wrote my own extractor with the Python ast module.\n- It walks every in-scope .py file. It drops tests and conftest.py, and the .tmpl templates are not .py files.\n- It keeps imports at module level and inside functions.\n- It skips the bodies of \"if TYPE_CHECKING\" (both the bare and the attribute form) and \"if __name__ == '__main__'\".\n- It resolves absolute scrapy.* imports and relative imports to files. \"from pkg import name\" goes to pkg/name.py if that file exists, otherwise to pkg/__init__.py.\n- It does not add implicit edges to parent packages. Stdlib and third-party imports are dropped. The docs and extras scripts import only scrapy.*.\n\nI found the SCCs with Tarjan's algorithm. The cut estimate comes from a greedy Eades-Lin-Smyth pass (15) and a random-restart insertion local search (8 for the big SCC), plus 1 cut for each 2-file cycle.\n\nHand checks:\n- I confirmed by hand the imports in scrapy/__init__.py, http/request/__init__.py (import scrapy, and the lazy utils.request import), utils/log.py, utils/request.py, utils/defer.py, utils/asyncio.py and signalmanager.py.\n- I grepped the 35 files with no dependencies. Every scrapy import that I missed is under TYPE_CHECKING.\n\nSensitivity:\n- With module-level imports only, the largest SCC is 22 files.\n- With implicit parent-package edges, it is 41 files.",
+    "knots": "The main knot is the core public API: Request/Response, Selector and Spider. Re-export hubs hold it together.\n1. scrapy/__init__.py imports http, selector and spiders. Three files import \"scrapy\" back: http/request/__init__.py (\"import scrapy\" as a docs workaround), utils/log.py and utils/request.py.\n2. spiders/__init__.py re-exports CrawlSpider, XMLFeedSpider and SitemapSpider at the bottom of the file, and each of those imports Spider from spiders/__init__.py.\n3. http/response/text.py imports scrapy.selector lazily, and selector/unified.py imports scrapy.http.\n4. utils/defer.py, utils/asyncio.py and utils/reactor.py are a genuine three-way cycle, partly through lazy imports. They join the big knot because utils/defer.py imports scrapy.http.request and utils/spider.py imports utils/defer.py.\n\nThere are three small 2-file cycles, each kept by a lazy or re-export import:\n- crawler.py and signalmanager.py (lazy import, with the comment \"circular import\")\n- pipelines/files.py and pipelines/images.py\n- linkextractors/__init__.py and lxmlhtml.py\n\nThe engine, the downloader, the middlewares, the extensions and the commands have no cycles.",
+    "justification": "Of the 204 connected files, 33 (16%) are in cycles. One knot of 27 files (13% of the package) holds the core data model: http, spiders, selector and some utils. That is an important area, so the rating is above the clean bands. But the knot comes mostly from convenience re-exports in package __init__ files and from deliberate lazy imports. A local search breaks it with about 8 import removals, and about 11 break all cycles. The engine, the downloader, the middlewares, the extensions and the commands have no cycles and are layered. So the code is mostly layered and needs no large refactor. I put it at the line between mostly tidy and tangled in places.",
+    "confidence": "medium"
+   }
+  ]
+ },
+ {
+  "repo": "celery",
+  "commit": "372ea194",
+  "ratings": [
+   {
+    "rating": 5,
+    "band": "tangled in places",
+    "files_in_scope": 209,
+    "connected_files": 180,
+    "cycle_files": 37,
+    "largest_cycle": 35,
+    "largest_cycle_where": "celery package (161 files): the celery/app core (base, task, trace, utils, registry, builtins, backends, __init__), _state, canvas, result, backends/base, worker/request, worker/control, plus 17 celery/bin CLI files",
+    "cuts_estimate": 5,
+    "method": "I wrote my own extractor with the Python ast module. It parses 209 .py files: 161 in celery/, 42 in examples/, 3 in docs/, 2 in extra/ and setup.py. Out of scope are t/ and the test-name patterns. The repo has no JS/TS. The extractor counts module-level and in-function imports. It skips `if TYPE_CHECKING:` and `__main__` blocks, and stdlib names are dropped by sys.stdlib_module_names. Absolute imports in celery/ resolve only from the repo root, so celery/utils/time.py does not shadow time. Each example resolves from its own package root, then the repo root. `from pkg import sub` gives an edge to the submodule, and any other name gives an edge to pkg/__init__.py. Tarjan SCC finds the cycles. For the cut count, a verified 5-edge cut set makes the graph acyclic, and 4 edge-disjoint 2-cycles in the main knot plus the separate 2-cycle give a lower bound of 5. I ran three variants. With module-level imports only, the graph has no cycles. When the lazy recreate_module facade in celery/__init__.py is resolved, the knot has 46 files and a greedy cut needs 7 imports. With implicit parent-__init__ edges, 62 files are in cycles. I opened the source to check the lines that close cycles: _state.py:95, app/base.py:625/688/1795, app/utils.py:525, app/task.py:983, local.py:390 and app/builtins.py:43-46. I also checked the module-level imports in backends/base.py, app/trace.py, result.py and app/__init__.py.",
+    "knots": "1) The app core knot has 12 files: app/base.py, app/__init__.py, app/utils.py, app/task.py, app/trace.py, app/builtins.py, app/registry.py, app/backends.py, _state.py, canvas.py, result.py and backends/base.py. Module-level imports flow downward. Deferred imports inside functions point back up and close the cycles: _state._get_current_app imports Celery, app.utils.find_app imports .base, Task.apply imports trace, builtins imports canvas/result/backends.base, and Celery._canvas imports canvas. The import app/__init__ -> base also takes part. 2) One deferred import in Celery.start/worker_main (app/base.py:625, `from celery.bin.celery import celery`) pulls the whole CLI into the knot. That is 17 celery/bin files, plus events/cursesmon, dumper, snapshot and contrib/migrate. 3) There is a 2-cycle between celery/__init__.py and local.py through getappattr. Without in-function imports the graph is acyclic, and worker/, concurrency/, utils/, events/, the other backends and examples are layered.",
+    "justification": "The real knot is in the most important code: the Celery app class, Task, tracing, canvas, results and the backend base. 37 of 180 connected files (21%) are in cycles. The largest group has 35 of the 161 package files (22%), but 17 of these are CLI files that one deferred import pulls in. Every cycle comes from a deliberate function-level back-reference, because the module-level graph is acyclic. A minimum of 5 import changes breaks all cycles. Those changes still need design work, for example for the default app in _state and for Task.apply needing trace. Most of the package is still layered. This fits 'tangled in places', at the lower end because the cut count is small.",
+    "confidence": "medium"
+   },
+   {
+    "rating": 5,
+    "band": "tangled in places",
+    "files_in_scope": 209,
+    "connected_files": 161,
+    "cycle_files": 37,
+    "largest_cycle": 35,
+    "largest_cycle_where": "celery package (161 files): app core (_state, app/__init__, app/base, app/utils, app/task, app/trace, app/registry, app/builtins, app/backends, canvas, result, backends/base) plus 17 bin/* CLI files, 3 events tools, worker/request and worker/control. About 22% of the package.",
+    "cuts_estimate": 5,
+    "method": "Own Python ast extractor, run as python3 -I. Scope: celery/, examples/, docs/, extra/, setup.py; the t/ test folder is out; the repository has no JS/TS. Counted module-level imports and imports inside functions. Skipped if TYPE_CHECKING blocks and __main__ guards, but read their else branches. Skipped stdlib and third-party imports. Resolution: relative imports from the package; absolute imports from the file's package root (or its own folder for loose example scripts), then the repo root. 'from pkg import sub' gives an edge to the submodule if it exists, else to pkg/__init__. SCCs from an iterative Tarjan, cross-checked with Kosaraju. Cut estimate from an Eades greedy ordering plus local search; 4 edge-disjoint 2-cycles prove that 4 is the minimum for the big SCC; acyclicity checked after the cuts. Sensitivity runs: lazy celery/__init__ names mapped to their real modules gives a 46-file SCC and 5 cuts; adding implicit parent-package __init__ edges gives 62 cycle files and about 22 cuts. Checked the cycle-closing imports and zero-dependency files by hand.",
+    "knots": "One knot in the app core. The app object, Task, tracer, canvas, result and backends/base all reach each other. Four 2-cycles close through imports inside functions: _state.py:95 imports Celery from app.base; app/base.py:688 imports shared_task from app/__init__; app/utils.py:525 (find_app) imports Celery from .base; app/task.py:983 imports build_tracer from app.trace. The CLI joins the knot because Celery.start() imports celery.bin.celery inside a function, and bin/celery.py imports every command. A separate 2-cycle: celery/__init__ imports local, and local.py:390 imports current_app from celery inside a function. With module-level imports only, the graph is acyclic.",
+    "justification": "37 of 161 connected files (about 23%) are in cycles. The largest SCC (35 files) is the heart of the library: app, Task, trace, canvas, result and backends/base, with the CLI pulled in by one deferred import. That is a real knot in the most important part of the code, so it is above the 3-4 band. But the rest of the package (worker, concurrency, utils, backends, examples) is layered. Every cycle closes through an import inside a function, so the module-level graph is acyclic, and 5 import removals break every cycle. That is far from the 7-8 band's planned refactor with many import changes. The lazy-name variant (46 files, 5 cuts) does not change the judgement.",
+    "confidence": "medium"
+   }
+  ]
+ },
+ {
+  "repo": "pandas",
+  "commit": "4df45fc0",
+  "ratings": [
+   {
+    "rating": 8,
+    "band": "badly tangled",
+    "files_in_scope": 397,
+    "connected_files": 335,
+    "cycle_files": 243,
+    "largest_cycle": 238,
+    "largest_cycle_where": "The pandas library package: 238 of its 302 in-scope files (79%). This includes 145 of 175 files in pandas/core and 58 of 62 in pandas/io, plus pandas/__init__.py, api, util, _config, compat, _testing and errors. The second cycle has 5 files in pandas/plotting/_matplotlib.",
+    "cuts_estimate": 136,
+    "method": "I wrote my own extractor with the Python ast module and ran it with python3 -I. Scope is all .py files except tests/ folders, test_*.py, *_test.py and conftest.py. It keeps pandas/_testing, asv_bench, scripts, doc, ci and .agents, and leaves out Cython .pyx/.pyi and subprojects. The extractor counts module-level and function-level imports. It skips \"if TYPE_CHECKING:\" bodies (but keeps their else branches) and __main__ guards. It resolves relative and absolute imports to the most specific module: a submodule if one exists, else the package __init__.py. Stdlib and third-party names never resolve to local files. A recursive Tarjan finds the SCCs. An Eades-Lin-Smyth order plus sifting local search with 30 random restarts gives the cut estimate, an upper bound of 136 file-level edges. I checked by hand that the sampled function-level imports in dtypes/dtypes.py:536, dtypes/common.py:1871, dtypes/missing.py:599-601 and generic.py:7712 are real runtime imports. I also checked that the zero-dependency files (for example dtypes/generic.py and _typing.py) have internal imports only under TYPE_CHECKING. Variants: with pandas/_testing excluded, the result is 232 files and 135 cuts. With module-level imports only, it is 53 files in cycles (42, 9 and 2). With no edges into any __init__.py, the result is still a 128-file cycle.",
+    "knots": "1) One 238-file SCC that covers nearly all of pandas/core and pandas/io. Low-level modules such as core/dtypes/dtypes.py, dtypes/cast.py, dtypes/common.py and dtypes/missing.py use about 527 function-level (\"lazy\") import statements. These import upward to core/arrays, indexes/base, construction, algorithms and the pandas/__init__.py facade (\"from pandas import Series/Categorical/isna\"). The facade itself imports everything. 2) At module level, there is a 42-file knot through pandas/__init__.py. In it, io (excel, json, parsers, pytables, stata, parquet, html, xml), reshape/merge and tile, interchange, api and _testing do \"from pandas import ...\" at import time. 3) At module level, there is a 9-file knot in core/arrays (categorical, interval, period, sparse, arrays/__init__) with core/base.py and array_algos/putmask.py. 4) At module level, a 2-file cycle between groupby/grouper and groupby/ops. At runtime, a separate 5-file cycle in plotting/_matplotlib.",
+    "justification": "The import-time (module-level) graph has clear layering: dtypes, then arrays, then indexes, then frame and series, then io. Only 53 files are in cycles at that level. But the rubric counts function-level imports, and pandas uses hundreds of deliberate lazy imports from low layers back up to arrays, indexes and the pandas facade. This puts 238 files into one SCC: 79% of the library, 83% of core and 94% of io. Breaking the SCC needs about 136 edge removals or inversions. Even with all __init__ facade edges removed, a 128-file core knot is left. The core is one knot that needs a planned refactor, so the rating is 8. It is not 9 or higher, because real module-level layering exists and the benchmarks, scripts and docs code is acyclic.",
+    "confidence": "high"
+   },
+   {
+    "rating": 8.5,
+    "band": "badly tangled",
+    "files_in_scope": 394,
+    "connected_files": 330,
+    "cycle_files": 247,
+    "largest_cycle": 247,
+    "largest_cycle_where": "pandas package (299 in-scope files). The cycle has 144 of 174 files in pandas/core, 58 of 61 in pandas/io, 13 of 13 in pandas/plotting, 5 of 5 in pandas/_config, 8 of 9 in pandas/api, and also includes pandas/__init__.py, errors, util, _testing and tseries.",
+    "cuts_estimate": 115,
+    "method": "I wrote my own ast extractor and analyser. The repository has only Python files; it has no JS or TS. Scope: all .py files, minus test folders, test_*.py, *_test.py, conftest.py, and 3 vendored files (io/clipboard, util/version, interchange/dataframe_protocol). Cython .pyx modules are out of scope. Edges: Import and ImportFrom statements at module level and inside functions. For \"from X import Y\", the edge goes to X.Y if it is a submodule, otherwise to X. Each edge goes to the target module only. I also counted literal __import__ and import_module calls, including aliases. I skipped TYPE_CHECKING bodies (688 imports), __main__ guards, and stdlib names. Then I ran iterative Tarjan SCC. For cuts on the largest SCC I used two bounds. The lower bound is 103, from edge-disjoint cycle packing. The upper bound is 125, from orderings seeded by the module-level topology with local improvement. Robustness: without dynamic imports the largest SCC is 235. Without any edges into __init__/api files it is 124 (100 of 174 core files). With module-level imports only it is 42, and 53 files are in cycles. I checked by hand 15 random edges, 11 zero-dependency files and 5 cycle paths in the source.",
+    "knots": "One runtime SCC contains almost every substantive module in the library: core (frame, series, generic, indexes, arrays, dtypes, groupby, reshape, internals), io (formats, parsers, excel, json, sql), plotting, _config and the top-level pandas/__init__.py. At module level the code is mostly layered. About 240 deferred function-level imports close the loops back to higher layers. Examples: dtypes/common.py:1871 imports arrays/string_; arraylike.py:293 imports core.frame; indexes/datetimes.py:2071 imports io.formats.format; util/_exceptions.py:47 does \"import pandas\"; config_init.py:662 imports plotting._core. Many functions do \"from pandas import X\", so pandas/__init__.py becomes a hub that ties every layer together. There are 72 two-file mutual pairs.",
+    "justification": "The rubric counts function-level imports, so 247 of 394 in-scope files form one cycle. That is 75% of the 330 files with internal dependencies and 83% of the pandas package. The cycle covers 83% of pandas/core and 95% of pandas/io. Even the bottom layer, _config, is inside it. To break it, between 103 and 125 imports must change, so the fix needs a planned refactor. I do not rate 9 or more because the module-level graph is still mostly layered: with only module-level imports, 53 files are in cycles and the largest group has 42 files. Pandas uses deferred imports on purpose. The layers are still visible, but at runtime every layer reaches every other layer.",
+    "confidence": "medium"
+   }
+  ]
+ },
+ {
+  "repo": "frappe",
+  "commit": "652806d3",
+  "ratings": [
+   {
+    "rating": 7,
+    "band": "tangled",
+    "files_in_scope": 3541,
+    "connected_files": 2041,
+    "cycle_files": 496,
+    "largest_cycle": 417,
+    "largest_cycle_where": "frappe Python package (framework core): frappe/__init__.py, utils 70/90, model 19/24, database 20/25, query_builder 6/6, commands 10/10, modules, permissions, auth, sessions, boot, plus parts of core/desk/website/flow/integrations doctypes. This is 417 of 1696 Python files and 35% of the 1195 connected Python files.",
+    "cuts_estimate": 230,
+    "method": "I wrote my own scripts.\n- The first script lists the in-scope files. It leaves out test dirs and test file patterns, cypress/playwright configs, the vendored frappe/public/js/lib, and .d.ts files. The count is 3541: 1696 .py, 866 .js, 374 .ts, 602 .vue, 3 .mjs.\n- The Python extractor walks every Import and ImportFrom node with ast, at module and function level. It skips TYPE_CHECKING and __main__ bodies and the stdlib. It resolves against the roots frappe and flow/harness/src, with PEP 420 namespace dirs, relative imports, and submodule-vs-attribute checks for 'from X import y'.\n- The JS/TS extractor uses the TS compiler API. It collects import, export-from, import() and require(). It drops 'import type' and type-only specifiers. It runs transpileModule to find elided imports. In .vue files it keeps elided imports that the template uses.\n- The custom resolver handles relative paths, studio '@/', the @framework/ui exports map, @flow/ui-core, esbuild nodePaths 'frappe/', and extension and index probing. '?raw' imports, import.meta.glob '?slots' imports and frappe.require asset loads are not counted.\n- An iterative Tarjan finds the SCCs.\n- A further script gives FAS bounds. The upper bound comes from Eades-Lin-Smyth plus sifting, the lower bound from edge-disjoint cycle packing.\n- I checked about 20 edges and zero-dependency files by hand.\n- Variants: Python only gives 427 files in cycles. Module-level imports only shrink the main knot to 13 files. Without .vue files the totals are unchanged.",
+    "knots": "1. Main knot: 417 Python files in the frappe framework core, with 2518 internal edges.\n   - Hub: frappe/__init__.py has 24 function-level imports of model, database, permissions, client, desk.reportview, data_import and others. About 880 files import it.\n   - There are 159 mutual-import pairs, and 130 of them do not involve __init__. Examples: app.py and auth.py, auth.py and sessions.py, boot.py and dock.py, commands/__init__.py and its subcommands.\n   - The minimum number of cuts is between 201 and 217. About 70% of the cuts are deferred function-level imports. If only module-level imports are counted, the true import-time cycle is 13 files: __init__, utils/data, utils/caching, jinja, translations and query_builder.\n2. studio/frontend: 56 Vue/TS files (23% of studio). Recursive StudioComponent and StudioComponentWrapper, plus a store, a page and a router loop. 4 cuts break it.\n3. Small knots, each with 1 to 2 cuts: flow_harness model/catalog and providers (6 files), ui FormLayout and useFieldTypes (4 files), studio block, serializer and componentStore (3 files), and five 2-file pairs.\n- The desk JS (572 files), @framework/ui (504 files), flow UI and patches are almost free of cycles.",
+    "justification": "The Python framework core is one strongly connected knot of 417 files. It holds most of utils, model, database, query_builder, commands and the top-level modules, joined by deferred imports through frappe/__init__.py and 159 mutual pairs. Breaking it needs between 201 and 217 import removals or inversions, which is a planned refactor. This matches the 7-8 band. The rating stays at the low end because the leaf code is layered. Doctype controllers, patches, desk JS, @framework/ui and flow UI are mostly acyclic. Overall, 18.5% of connected files are in cycles, and the JS knots are small or easy to break. Nearly all of the knot comes from function-level imports, which the rubric counts.",
+    "confidence": "medium"
+   },
+   {
+    "rating": 7.5,
+    "band": "tangled",
+    "files_in_scope": 3554,
+    "connected_files": 2042,
+    "cycle_files": 496,
+    "largest_cycle": 417,
+    "largest_cycle_where": "Python package frappe (the framework core). It has 1582 in-scope files and 1084 connected files. 310 of the 583 files outside doctypes and patches are in the cycle: utils 70/90, model 19/24, database 20/25, top-level modules 31/39, commands 10/10, query_builder 6/6, modules 5/5, email 9/10, mcp 11/11, storage, studio, flow, plus core doctypes such as User, File, DocType and Version.",
+    "cuts_estimate": 225,
+    "method": "I wrote my own extractors.\n\n- Scope: git-tracked files only. Python files: 1706. JS/TS/Vue files: 1848 (I extracted the script blocks of .vue files). I left out tests (test file name patterns plus the tests, test, cypress and playwright folders), the vendored frappe/public/js/lib folder and .d.ts files.\n- Python (uses ast): I counted module-level, class-level and function-level imports. I skipped TYPE_CHECKING and __main__ blocks. I resolved names against the roots frappe/ and flow/harness/src, including namespace packages and relative imports. Unresolved local imports: 0.\n- JS/TS (uses the TypeScript 5.9 API): ts.transpileModule removes type-only imports. For Vue, I added the names that the template uses before I transpiled. I counted static imports, re-exports, require() and dynamic import(). Aliases: @/ for studio, and the exports maps of @framework/ui and @flow/ui-core.\n- Graph: own Tarjan SCC. For the cuts, an Eades-Lin-Smyth order with sifting and a minimality pass gave an upper bound of 221. 202 edge-disjoint cycles gave a lower bound.\n- Checks by hand: about 25 sampled edges, files with zero dependencies, and the cycle lines in the source.",
+    "knots": "1. The frappe Python core is one SCC of 417 files with 2517 internal edges. Function-level (lazy) imports hold it together: with module-level imports only, just 17 files are in cycles. Most files import frappe/__init__.py, and frappe/__init__.py lazily imports model.document, permissions, database, modules, core doctypes and more. The knot is not only this hub. If I remove frappe/__init__.py from the graph, 373 files stay in one SCC. If I remove every edge into an __init__.py, 274 files stay. Some verified 2-cycles: model/document.py and core/doctype/version/version.py, permissions.py and core/doctype/doctype/doctype.py, utils/data.py and core/doctype/file/utils.py. The minimum cut is between 202 and 221 file pairs, which is about 315 import statements.\n2. studio/frontend/src has a 56-file SCC. Router lazy import() calls and the store/component wrappers close it. 4 cuts break it.\n3. Small cycles: flow_harness model (6 files, 1 cut), ui/src FormLayout and Fields (4 files), frappe/public/js keyboard and form_builder (2 files each), and 3 other 2-file or 3-file cycles.\n4. Patches (226 connected files), most doctype controllers, the flow harness and the desk JS are layered.",
+    "justification": "The framework core is one knot. 417 Python files are in one SCC, including most of utils, model, database, permissions, commands, website routing, mcp and key core doctypes. That is 68% of the connected files outside doctypes and patches. Breaking it needs about 210 file-pair cuts (bounds 202 to 221), which is a planned refactor. The knot stays large when I remove the frappe/__init__.py hub (373 files), so it is not caused by the hub alone. Lazy function-level imports, which the rubric counts, create it. I did not rate 9 to 10 because most of the repository is layered: patches, most doctypes, the flow harness and the JS frontends. Only 18% of all connected files are in cycles, and the JS cycles are small apart from one 56-file studio knot.",
+    "confidence": "high"
+   }
+  ]
+ },
+ {
+  "repo": "axios",
+  "commit": "ff6f6289",
+  "ratings": [
+   {
+    "rating": 1,
+    "band": "clean",
+    "files_in_scope": 102,
+    "connected_files": 84,
+    "cycle_files": 0,
+    "largest_cycle": 0,
+    "largest_cycle_where": "none (no strongly connected component larger than 1 file; lib/ has 74 files, all acyclic)",
+    "cuts_estimate": 0,
+    "method": "I wrote a Node extractor that uses the TypeScript 5.9.3 compiler API. It walks every .js/.mjs/.cjs/.ts/.mts/.cts file outside tests/, *.test.* and *.spec.*, plus node_modules and dist. In scope: 102 files (74 in lib/). It does a full AST walk for static imports, re-exports, import=, require() and dynamic import(). It skips type-only imports, and it uses ts.transpileModule on .ts/.mts files to drop elided imports. Declaration files (index.d.ts, index.d.cts) have no runtime edges. Relative paths resolve with extension and index fallback. The extractor also handles the package self-reference, and every other bare specifier counts as external. The result is 197 edges. 84 files take part in at least one edge, and 54 files have outgoing internal edges. I found cycles with Tarjan SCC and with an independent DFS back-edge check: both found 0. I diffed the edges against a grep of relative imports, and the only differences were .vue/.css/package.json targets and multi-line imports, which the AST catches and the grep does not. I checked AxiosError, AxiosHeaders, utils, bind, parseHeaders, sanitizeHeaderValue, fetch.js and platform/browser by hand. I also checked the non-literal dynamic imports (examples/server.js to examples/*/server.js, and the benchmark to index.js) and the package.json browser-field substitutions (http.js and node platform files to null.js and browser/index.js). None of them adds a cycle.",
+    "knots": "None. The graph is a DAG with a maximum depth of 18 layers. The layers run from gulpfile/sandbox/examples to index.js, lib/axios.js, core/Axios.js, dispatchRequest, adapters, then resolveConfig/mergeConfig, then AxiosError, AxiosHeaders, then the helpers, utils.js and helpers/bind.js. The main shared sinks are lib/utils.js (fan-in 31), core/AxiosError.js (19), platform/index.js (11) and core/AxiosHeaders.js (10). None of them imports anything back up the stack: AxiosError imports only utils and AxiosHeaders, and utils imports only bind.",
+    "justification": "The axios source at ff6f6289 has no runtime circular dependencies. Tarjan SCC and an independent DFS both find zero cycles in the 197 internal edges between 102 in-scope files. The edges point one way, from the entry points (index.js, lib/axios.js) through core and the adapters down to the helpers and utils.js. The low-level modules (utils, AxiosError, AxiosHeaders) import only further-down helpers. Dynamic imports, the browser-field substitutions and the docs/examples/scripts code also add no cycle. The rubric says that a repository with no cycles is 1.",
+    "confidence": "high"
+   },
+   {
+    "rating": 1,
+    "band": "clean",
+    "files_in_scope": 102,
+    "connected_files": 54,
+    "cycle_files": 0,
+    "largest_cycle": 0,
+    "largest_cycle_where": "none (no strongly connected component larger than 1 file)",
+    "cuts_estimate": 0,
+    "method": "I wrote a Node extractor on the TypeScript 5.9.3 compiler API. It walks the full AST and collects import, export-from, import=, dynamic import() and require(). For .ts and .mts files, it runs ts.transpileModule first, so imports that are only types do not count. Relative specifiers resolve to repository files, and index files count. Bare specifiers such as 'axios', node builtins and npm packages are external. The scope leaves out tests/ and *.test.*. It keeps lib, docs scripts, the vitepress config, examples, sandbox, scripts, root config files and 2 .d.ts files. The .d.ts files have no runtime edges. I added one edge by hand: scripts/benchmark-merge-config.js loads ../index.js through a non-literal import(). A Python script runs an iterative Tarjan SCC search and a brute-force minimum feedback arc set. I re-ran it with the package.json \"browser\" aliases (platform/node to platform/browser, http.js to null.js) and still found no cycles. An injected test edge made the code report a 2-file SCC, so detection works. A count of relative 'from' strings with grep (198) matches the extracted edges plus the .vue imports and one test file.",
+    "knots": "There are no runtime cycles. The graph has 196 runtime edges and is a DAG. The layers are: index.js, then lib/axios.js, then core/Axios.js, then dispatchRequest and adapters (http, xhr, fetch), then helpers and core/AxiosHeaders and AxiosError, then lib/utils.js, then helpers/bind.js. AxiosError imports AxiosHeaders, and AxiosHeaders does not import AxiosError back. The fan-in hubs are utils.js, AxiosError.js, AxiosHeaders.js and platform/index.js. These are leaves or near-leaves, not knots. lib/helpers/toFormData.js has a comment that a 'temporary hotfix to avoid circular references' imports platform/node/classes/FormData.js directly and not platform/index.js. This shows that the maintainers break cycles on purpose. One import goes against the layer order: assertValidRequestUrl.js in core imports adapters/adapters.js, which is a dependency from a lower layer to a higher one. It does not make a cycle. The docs and vitepress code (.ts, .mts, .js) is also acyclic.",
+    "justification": "There are 102 files in scope and 54 have internal dependencies. Tarjan's algorithm finds no strongly connected component larger than one file. This is true for the default Node resolution and for the browser-field aliasing. No imports need removal, so the rubric gives a rating of 1. I checked the extraction by hand on toFormData.js, AxiosError.js, AxiosHeaders.js, platform/index.js and theme/index.ts. The imports are real static ESM imports. The one type-only import (vitepress types) is correctly left out. Dependencies flow one way, from the entry point to the core, the adapters, the helpers and utils. A source comment shows that the maintainers avoided a cycle on purpose.",
+    "confidence": "high"
+   }
+  ]
+ },
+ {
+  "repo": "moment",
+  "commit": "c2a703a4",
+  "ratings": [
+   {
+    "rating": 4.5,
+    "band": "mostly tidy",
+    "files_in_scope": 288,
+    "connected_files": 219,
+    "cycle_files": 22,
+    "largest_cycle": 15,
+    "largest_cycle_where": "src/lib, centred on src/lib/create (10 of its 12 files), plus src/lib/locale (locales, set, base-config) and src/lib/units (month, day-of-week)",
+    "cuts_estimate": 6,
+    "method": "Scope is the tracked JS/TS files, 288 in total: src/lib (109 files), src/moment.js, src/locale (139 locale configs), scripts, benchmarks, templates, meteor and the root config files. I left out src/test, typing-tests, meteor/test.js, the .d.ts declarations and the build output (dist/, min/, locale/ and the root moment.js).\n\n1. A Node script uses the TypeScript 5.9.3 compiler API (createSourceFile plus a full AST walk). It collects import and export-from declarations and require() or import() calls that have literal arguments. It skips type-only imports and resolves relative specifiers against the git file list.\n2. Edges to out-of-scope files were dropped. These are the benchmarks that require the built ../moment.js.\n3. My own iterative Tarjan in Python (run with python3 -I) found the SCCs.\n4. A brute-force search over edge subsets found the exact minimum feedback arc set for each SCC.\n\nI checked the extraction by hand in two ways. A grep over src/lib gave the same zero-import file list. I read the source for every edge of the largest cycle and confirmed it. The graph has 549 unique edges. 219 files import at least one in-scope file, and 249 files touch an edge. I did not count one computed import: aliasedRequire('./locale/' + name) in src/lib/locale/locales.js.",
+    "knots": "There are three runtime SCCs, with sizes 15, 5 and 2.\n\n1. The 15-file knot is the creation and parsing core. create/utc.js and create/local.js import create/from-anything.js, which imports every create/from-* file and locale/locales.js. Then locales.js imports base-config.js and set.js, which import units/month.js and units/day-of-week.js. Those two files import create/utc.js, which closes the loop. Inside create there are also mutual imports: from-string and from-string-and-format import each other, and from-array imports local, which leads back to from-anything. The minimum cut is 3 imports, for example utc->from-anything, from-array->local and from-string-and-format->from-string.\n2. The 5-file knot is duration/create, duration/valid, duration/constructor, units/offset and moment/add-subtract. The minimum cut is 2 imports: duration/create->units/offset and duration/valid->duration/create.\n3. moment/get-set.js and units/year.js import each other. The minimum cut is 1 import.",
+    "justification": "Most of the code is layered. The utils, parse, format and locale data files and most of units and moment are acyclic, and only 22 of 288 files (about 20% of src/lib) are in cycles. But the largest knot is not in a corner. It holds 10 of the 12 files in create, the module that every moment() call goes through, and it pulls in locale loading and two unit modules. That keeps this repo out of the clean band. Each knot breaks easily: an exact search shows that removing 6 imports in total breaks every cycle. The knot sits in an important part of the code, but it is cheap to fix and touches a small share of the code, so I put this on the 4/5 boundary.",
+    "confidence": "medium"
+   },
+   {
+    "rating": 4,
+    "band": "mostly tidy",
+    "files_in_scope": 289,
+    "connected_files": 249,
+    "cycle_files": 22,
+    "largest_cycle": 15,
+    "largest_cycle_where": "src/lib (core library): 10 files in src/lib/create, 3 in src/lib/locale (locales.js, set.js, base-config.js), 2 in src/lib/units (month.js, day-of-week.js). src/lib has 109 files; with src/moment.js the core is 110 files.",
+    "cuts_estimate": 6,
+    "method": "I wrote a Node script that uses the TypeScript 5.9.3 compiler API (ts.createSourceFile and a full AST walk). It counts ImportDeclaration, ExportDeclaration with a module specifier, require() with a literal path and dynamic import(). It skips type-only forms (none exist, because all code is JS). Relative specifiers resolve with .js, .ts and index candidates. Bare specifiers are packages and the script drops them. Scope: src/moment.js, src/lib, src/locale, scripts, benchmarks, templates, meteor (export.js, package.js), root config files and the ts3.1 typings. I left out build output: root moment.js, meteor/moment.js (byte-identical bundle), locale/, dist/ and min/. I left out tests: src/test, typing-tests and meteor/test.js. Benchmark imports point at the built moment.js, so they do not count. The runtime aliasedRequire('./locale/'+name) in src/lib/locale/locales.js builds its path at run time and loads built files, so I did not count it. A Python script (python3 -I) runs iterative Tarjan SCC and a greedy Eades-Lin-Smyth feedback arc set with local improvement. Then an exact DP over vertex orderings per SCC found the minimum cuts: 3+2+1=6. I checked by hand: create/utc.js:1, create/local.js:1, create/from-string.js:1,6, units/month.js:20, duration/valid.js:4, units/year.js:1, units/offset.js:2-3.",
+    "knots": "1) 15-file SCC in the object creation and parsing path. create/local.js and create/utc.js import createLocalOrUTC from from-anything.js. from-anything.js imports every from-* parser and locale/locales.js. The locale defaults (base-config.js, set.js) and units/month.js and units/day-of-week.js import createUTC back, and that closes the loop. There is also a mutual import between from-string.js and from-string-and-format.js. Exact minimum cut: 3 (local.js to from-anything, utc.js to from-anything, from-string to from-string-and-format). 2) 5-file SCC: duration/create.js, duration/valid.js, duration/constructor.js, units/offset.js, moment/add-subtract.js. Minimum cut: 2 (create.js to units/offset.js, valid.js to create.js). 3) 2-file mutual import: units/year.js and moment/get-set.js. Minimum cut: 1. At directory level, create, duration, locale, moment and units all depend on each other, but at file level most of src/lib is layered (utils, parse and format are leaves).",
+    "justification": "All three cycles are in the core library, so this is not in the clean band (1 to 2). But they are small and easy to break. Only 22 of 249 connected files (about 9%) and 22 of 110 core files (20%) are in cycles. The largest group is 15 files, mostly in src/lib/create, and the exact minimum cut is 3 imports. Six import changes in total remove every cycle, so no planned refactor is necessary. The 139 locale files and the rest of src/lib (utils, parse, format, most of units and moment) are layered. A real knot sits in the creation path, which is an important part of the code. That puts the rating at the top of the 3-4 band.",
+    "confidence": "high"
+   }
+  ]
+ },
+ {
+  "repo": "dayjs",
+  "commit": "eafca5bd",
+  "ratings": [
+   {
+    "rating": 1,
+    "band": "clean",
+    "files_in_scope": 231,
+    "connected_files": 162,
+    "cycle_files": 0,
+    "largest_cycle": 0,
+    "largest_cycle_where": "none: there are no cycles (src/ core, plugins, locales, types, build and docs/demo all acyclic)",
+    "cuts_estimate": 0,
+    "method": "I wrote a Node script. It uses the TypeScript 5.9.3 compiler API to walk the full AST of every JS and TS file. It collects import declarations, export-from, require(), dynamic import() and import-equals. Scope is 231 files: 191 JS files (src core 3, 38 plugin files, 143 locales, 3 build scripts, docs/demo, and 3 root configs) and 40 .d.ts files. Tests, __mocks__, node_modules and build output are excluded. Relative specifiers resolve with JS and TS extension and index rules. The self-import 'dayjs' maps to src/index.js for JS and to types/index.d.ts for .d.ts files, because build/esm.js rewrites 'dayjs' to '../index'. All .d.ts imports count as type-only. A Tarjan SCC script ran on the 161 runtime edges and on all 198 edges. I checked by hand src/index.js, utils.js, duration, customParseFormat, zh-cn and es locales, and types/locale/index.d.ts.",
+    "knots": "There are no knots. src/constant.js is a leaf that 10 plugins and utils import. src/utils.js imports only constant. src/index.js imports constant, utils and locale/en, and en.js imports nothing. 142 locale files import 'dayjs' (the core), but the core does not import them back. Three plugins (localizedFormat, customParseFormat, localeData) share src/plugin/localizedFormat/utils.js, which is a leaf. No plugin imports the core or another plugin's index. Each build script imports only the next one down (build/index.js imports rollup.config.js). The type declarations reference each other one way, and they are type-only anyway.",
+    "justification": "I found no strongly connected component of size 2 or more in the runtime graph. With type-only .d.ts edges and the package self-import included, there is still none. The structure is a clear star. A leaf constants module sits at the bottom, with utils and the core above it. Plugins depend only on constants or on a shared leaf helper. Locales depend on the core through the package name, and the core never imports them back. Dependencies flow one way everywhere, and no import needs to be removed. The rubric says a repository with no cycles is 1.",
+    "confidence": "high"
+   },
+   {
+    "rating": 1,
+    "band": "clean",
+    "files_in_scope": 231,
+    "connected_files": 19,
+    "cycle_files": 0,
+    "largest_cycle": 0,
+    "largest_cycle_where": "none (no strongly connected component larger than 1 file)",
+    "cuts_estimate": 0,
+    "method": "I wrote a Node script that uses the TypeScript 5.9.3 compiler API to parse each in-scope file. It walks the AST for import and export-from declarations, import-equals, require() and dynamic import(). It resolves relative specifiers to repository files and treats all .d.ts imports, import type and triple-slash references as type-only. I left out test/, __mocks__ and *.test.* files. In scope: 231 files (191 JS, including 143 locales, 37 plugins and build/docs/config files, plus 40 hand-written .d.ts files). I ran Tarjan SCC on the runtime graph, on the graph with type edges, and on a worst case that maps the bare 'dayjs' self-import (142 locales, docs demo, plugin typings) to src/index.js or types/index.d.ts. I checked six files by hand.",
+    "knots": "None. The runtime graph has 18 edges and is a shallow star. src/index.js imports constant.js, utils.js and locale/en.js. utils.js imports constant.js. Ten plugins import constant.js. Three plugins (localizedFormat, customParseFormat, localeData) import localizedFormat/utils.js. build/index.js requires build/rollup.config.js. Leaf files (constant.js, en.js, localizedFormat/utils.js) import nothing. The 142 locales import 'dayjs', which Rollup marks as external, so they import the published package. Even if this import counts as internal, it gives no cycle, because src/index.js imports only en.js and en.js imports nothing.",
+    "justification": "I found no strongly connected component of more than one file in any variant of the graph. The variants are runtime only, runtime plus type-only, and a worst case that maps the bare 'dayjs' self-import back to the repository entry files. The dependencies flow one way: plugins and core depend on constant.js and utils.js, and these files depend on nothing else. Most files (locales, plugins, typings) have no internal runtime import. The rubric says that a repository with no cycles is 1.",
+    "confidence": "high"
+   }
+  ]
+ },
+ {
+  "repo": "express",
+  "commit": "43fca52d",
+  "ratings": [
+   {
+    "rating": 1,
+    "band": "clean",
+    "files_in_scope": 50,
+    "connected_files": 48,
+    "cycle_files": 0,
+    "largest_cycle": 0,
+    "largest_cycle_where": "none (no strongly connected component larger than 1 file, no self-loops)",
+    "cuts_estimate": 0,
+    "method": "I wrote a Node script that uses the TypeScript 5.9.3 AST (ts.createSourceFile and a full walk). It finds import and export declarations, dynamic import() calls and require() calls at any depth, including inside functions. Relative specifiers resolve to files, to directory index files and to package.json main. Bare specifiers (third-party) and node: builtins are dropped. The scope is 50 files: index.js, the 6 files in lib/ and 43 example files. The 92 test/ files are out of scope. I resolved two dynamic requires by hand: content-negotiation format('./users') and mvc/lib/boot.js, which loads each controllers/*/index.js. Then a Python Tarjan SCC script ran on 54 edges. I checked lib/*.js, route-separation, view-constructor and the mvc files against the source.",
+    "knots": "None. The core layers flow one way: index.js -> lib/express.js -> lib/application.js, lib/request.js and lib/response.js. Then lib/application.js -> lib/view.js and lib/utils.js, and lib/response.js -> lib/utils.js. lib/request.js, lib/utils.js and lib/view.js import no local files. The dynamic require(mod) in lib/view.js loads a third-party template engine. The examples import only the package root or lib/express.js plus their own leaf helpers (db.js, users.js, controllers). No file in lib/ imports back into the examples, and no example helper imports its parent.",
+    "justification": "The import graph of the in-scope code has no cycles. Tarjan found only single-file components and no self-loops. I also added the two dynamic requires by hand, and they create no cycles. The core library is a strict layer of 7 files: entry, then facade, then application, request and response, then view and utils. The examples are leaves on top of the core. Thus no import needs removal. The rubric says that a repository with no cycles is 1.",
+    "confidence": "high"
+   },
+   {
+    "rating": 1,
+    "band": "clean",
+    "files_in_scope": 50,
+    "connected_files": 47,
+    "cycle_files": 0,
+    "largest_cycle": 0,
+    "largest_cycle_where": "none (no strongly connected component larger than 1 file)",
+    "cuts_estimate": 0,
+    "method": "I wrote a Node script. It walks the TypeScript 5.9.3 AST of every in-scope JS file and collects require(), import, export-from and dynamic import calls at all depths. It resolves relative specifiers with Node rules (file, extensions, directory package.json main, index), so require('../..') resolves to the root index.js. Bare specifiers and node: builtins are dropped. The scope is index.js, lib/*.js (6) and examples/**/*.js (43), with test/ excluded. A Python script (run with python3 -I) computes Tarjan SCCs. I checked the three non-literal requires by hand. content-negotiation require(path) loads ./users. mvc/lib/boot.js loads controllers/*/index.js through readdirSync. lib/view.js require(mod) loads a third-party view engine. None of them closes a cycle. I also grep-checked the lib files and several zero-dependency example files.",
+    "knots": "There are no knots. The core is a strict DAG: index.js -> lib/express.js -> {application, request, response}, application -> {view, utils}, response -> utils. lib/request.js, lib/utils.js and lib/view.js have no internal imports. Each example imports the package root or lib/express.js plus its own local helpers (db.js, controllers, user.js). Nothing in lib imports an example, and no example helper imports its entry file back. The dynamic requires in examples/mvc/lib/boot.js and examples/content-negotiation/index.js point down to leaf modules only.",
+    "justification": "The repository has 50 in-scope files and 54 static internal edges. 47 files touch at least one edge, or 48 if I add the resolved dynamic require in mvc boot.js. No strongly connected component has more than one file, and this stays true when I add the dynamic requires to the graph. The core library in lib/ is a small layered tree: express.js composes application, request and response, and only application and response import utils and view. The examples depend one way on the library. The rubric says that a repository with no cycles is 1, so the rating is 1 (clean). No import needs to be removed.",
+    "confidence": "high"
+   }
+  ]
+ },
+ {
+  "repo": "zod",
+  "commit": "a68a1aee",
+  "ratings": [
+   {
+    "rating": 2,
+    "band": "clean",
+    "files_in_scope": 315,
+    "connected_files": 267,
+    "cycle_files": 2,
+    "largest_cycle": 2,
+    "largest_cycle_where": "packages/zod/src/v4/core (core.ts and util.ts; the package has 21 non-test files)",
+    "cuts_estimate": 1,
+    "method": "I wrote a Node script with the TypeScript 5.9.3 compiler API. It takes the git-tracked .ts/.tsx/.js/.mjs/.cjs/.mts/.cts files. It leaves out .d.ts files, test folders, *.test.* and *.spec.* files, the build/ output and packages/integration (test fixtures). It does a full AST walk for import, export-from, import=, dynamic import() and require(). Then ts.transpileModule (isolatedModules, no verbatimModuleSyntax) shows which specifiers survive compilation. Import type, export type and type-only named or namespace imports are dropped. Resolution uses ts.resolveModuleName with the nearest tsconfig, which includes the docs '@/' paths. Workspace packages ('zod', '@zod/mini') resolve through package.json exports with the '@zod/source' condition. External packages are ignored. I used Tarjan SCC and a greedy feedback-arc-set with a local search. Hand checks:\n- I read the import headers of all v4/core, classic, mini and v3 files.\n- I confirmed that the two cycle imports are value uses (core.ts line 99, util.ts line 558).\n- I sampled 8 random edges and 8 zero-dependency files.\n- I confirmed that the elision drops only imports that have a 'type' keyword.",
+    "knots": "There is only one runtime cycle. packages/zod/src/v4/core/core.ts imports { members } from util.ts and calls it in $constructor (line 99). util.ts imports { globalConfig } from core.ts and reads it inside a function (line 558, the jitless check). Both uses are late-bound, so if you remove or invert one import (for example, move globalConfig to its own module), the cycle breaks. All other cycles in the code are type-level only, and the rubric does not count them. If you count type imports, there is a 79-file SCC (15 v4/core files plus the 64 locales) and an 8-file SCC in v3 (ZodError.ts imports type from index.ts). The code uses 'import type' throughout, and that removes these cycles at runtime. The classic and mini layers, the v3, bench, docs, treeshake and tsc packages, and the scripts form a clean DAG.",
+    "justification": "Of the 267 files that have an internal runtime dependency, only 2 (0.75%) are in a cycle. The one cycle is core.ts and util.ts in v4/core, 2 of the 21 files of that package. One import change breaks it. Both sides use the imported name only inside function bodies. Dependencies otherwise go one way: locales and core, then classic or mini, then the barrels, then consumers (bench, docs, treeshake, scripts). The cycle is at the base of the core, not in a peripheral corner, so I do not give 1. But its size and the cost to break it fit the 'clean' band. The large type-level SCCs do not count, because 'import type' removes them at compile time.",
+    "confidence": "high"
+   },
+   {
+    "rating": 1.5,
+    "band": "clean",
+    "files_in_scope": 321,
+    "connected_files": 245,
+    "cycle_files": 2,
+    "largest_cycle": 2,
+    "largest_cycle_where": "packages/zod/src/v4/core (2 of 21 files: core.ts and util.ts)",
+    "cuts_estimate": 1,
+    "method": "I wrote a Node script with the TypeScript 5.9.3 compiler API. It walks all .ts/.tsx/.mts/.cts/.js/.mjs/.cjs files. It leaves out node_modules, build output, .d.ts files, test folders and *.test.*/*.spec.* files, which removed 206 test files. The script parses each file and collects static imports, re-exports, dynamic import() and require(). Then it runs ts.transpileModule with isolatedModules, and keeps only the imports that survive in the output. \"import type\", \"export type\" and imports used only as types are removed. It resolves relative paths with .js to .ts mapping, the docs \"@/\" alias, and the workspace packages zod and @zod/mini through package.json exports with the \"@zod/source\" condition. npm aliases such as zod3 and zod443 count as third-party. A Python script runs Tarjan SCC and an exact minimum feedback arc set on small SCCs. I checked the results by hand: core.ts and util.ts, compile.ts, the v3 files, the locale files, files with no dependencies, the elision test cases and the .cts require output.",
+    "knots": "There is one runtime cycle. packages/zod/src/v4/core/core.ts imports members from util.ts and calls it inside the $constructor body. util.ts imports globalConfig from core.ts and reads it inside a lazy cached() callback. Both uses run after load time, and one cut breaks the cycle. Everything else is layered: locales go to core/util, classic and mini go to core, and the top-level entries go to classic. core/compile.ts imports schemas.ts in one direction only, because it registers itself as a side effect. v3 is also acyclic at runtime. If type-only imports were counted, they would make a 79-file group (15 core files and all 64 locales) and an 8-file group in v3. The authors mark all of these with \"import type\", so the compiler removes them.",
+    "justification": "In the runtime import graph, 321 files are in scope and 245 have internal dependencies. Only one strongly connected component exists: core.ts and util.ts in v4/core, which are 2 of the 21 core files and 0.7% of the connected code. Both edges are deferred uses inside functions, and one import change breaks the cycle. All other code flows one way through locales, core, classic/mini and the entry points, and docs, bench and scripts are leaves. The cycle is in the core package and not in a corner, so I rate slightly above 1. The much larger type-level tangle does not count under the rubric, because every import in it is marked \"import type\".",
+    "confidence": "high"
+   }
+  ]
+ },
+ {
+  "repo": "ky",
+  "commit": "1feef4d0",
+  "ratings": [
+   {
+    "rating": 1,
+    "band": "clean",
+    "files_in_scope": 31,
+    "connected_files": 15,
+    "cycle_files": 0,
+    "largest_cycle": 0,
+    "largest_cycle_where": "none (no runtime cycle). If type-only imports were counted, one 16-file SCC would span source/ (index, core, types, utils).",
+    "cuts_estimate": 0,
+    "method": "Scope: the 31 .ts files under source/. I left out test/ and test-d/. I wrote a Node script that uses the TypeScript 5.9.3 compiler API. The script builds a full ts.Program (NodeNext, no verbatimModuleSyntax) and emits it in memory, so the checker elides type-only imports and type-only re-exports. It parses the import and export specifiers that survive in the emitted JS and resolves them with ts.resolveModuleName. As a cross-check, ts.transpileModule gave the same edges for every file. The program had 1 type error, a missing type-only package. A second script runs Tarjan SCC and a brute-force minimum feedback arc set. I ran it on the runtime graph (53 edges) and on the graph of all syntactic imports (94 edges). I checked these files by hand: Ky.ts, index.ts, constants.ts, hooks.ts, utils/options.ts, type-guards.ts and KyError.ts. The 'ky' imports in JSDoc comments are not code, and the parser ignores them correctly.",
+    "knots": "There are no runtime knots. At runtime the code flows one way: index.ts goes to core/Ky.ts, then to utils/*, then to errors/*, then to utils/is.ts and core/constants.ts. core/constants.ts and all types/*.ts files have no runtime imports. The only circular structure is in type-only imports, for example types/hooks.ts has 'import type {KyRequest, KyResponse} from ../index.js'. Because of these imports, types/options.ts and types/hooks.ts reach each other, and core/constants.ts imports type-only names from types/options.ts. The compiler removes all of these imports, so the rubric does not count them.",
+    "justification": "The runtime import graph has 31 files, 53 edges and zero strongly connected components larger than one file. No file imports itself. The dependency direction is strictly layered: the entry file goes to the core class, then to utilities and error classes, then to leaf helpers and constants. A 16-file SCC appears only when I include type-only imports, which are 'import type' statements and specifiers with the 'type' modifier. The compiler removes these, and the rubric excludes them. The full-program emit and transpileModule gave the same edges. My hand checks matched the extraction. The rubric says that a repository with no cycles is 1.",
+    "confidence": "high"
+   },
+   {
+    "rating": 1,
+    "band": "clean",
+    "files_in_scope": 31,
+    "connected_files": 15,
+    "cycle_files": 0,
+    "largest_cycle": 0,
+    "largest_cycle_where": "none (no runtime cycle). Type-only imports form one 16-file group across source/core, source/types, source/utils and source/index.ts, but the compiler removes all of them.",
+    "cuts_estimate": 0,
+    "method": "My own Node script uses the TypeScript 5.9.3 compiler API. It builds one full ts.createProgram over all 31 non-test files in source/ (ESNext, Bundler resolution, verbatimModuleSyntax off, isolatedModules off), so the type checker can remove imports that are used only as types. It emits to memory, walks the AST of each emitted JS file for static imports, export-from, dynamic import() and require(), and resolves relative specifiers with ts.resolveModuleName. A second pass walks the raw TS source to get the type-inclusive graph for comparison. A second script runs Tarjan SCC on both graphs. Out of scope: test/ and test-d/ (type tests). The repository has no scripts, examples or tools code. I checked these files by hand: Ky.ts, index.ts, constants.ts, hooks.ts, ForceRetryError.ts, type-guards.ts, options.ts, timeout.ts and SchemaValidationError.ts. Bare 'ky' imports inside JSDoc examples are comments, so they are not counted. A grep found no dynamic import or require in source.",
+    "knots": "There are no runtime knots. The runtime graph has 53 edges and is acyclic. index.ts depends on core/Ky.ts. core/Ky.ts depends on utils/*, errors/* and core/constants.ts. errors/* depend on errors/KyError.ts and utils/is.ts. core/constants.ts and all files in types/* have no runtime imports. The only cycle is at the type level: a 16-file group that goes through types/options.ts, types/hooks.ts, types/retry.ts, types/ky.ts, core/constants.ts and index.ts. For example, types/hooks.ts has 'import {type stop, ...} from ../core/constants.js' and 'import type {KyRequest} from ../index.js', and core/constants.ts has 'import {type KyOptionsRegistry, ...} from ../types/options.js'. The compiler removes all of these imports, so the rubric does not count them.",
+    "justification": "I found no runtime cycles. All 31 in-scope files form a directed acyclic graph with 53 runtime edges, and 15 files have at least one internal dependency. The layers go one way: index, then core/Ky, then utils and errors, then the leaves (constants, is, KyError). The types/ folder has no runtime imports. A 16-file group exists only through type-only imports (import type, or inline 'type' modifiers on every name). The rubric excludes those imports, so this group does not count. With no cycle, the rubric gives 1. I checked by hand that the type imports which close the group are really type-only, and that the value imports which remain do not form a loop.",
+    "confidence": "high"
+   }
+  ]
+ },
+ {
+  "repo": "date-fns",
+  "commit": "a9739fb3",
+  "ratings": [
+   {
+    "rating": 1,
+    "band": "clean",
+    "files_in_scope": 1034,
+    "connected_files": 784,
+    "cycle_files": 0,
+    "largest_cycle": 0,
+    "largest_cycle_where": "none (no runtime cycle in any package: pkgs/core, tz, utc, docs, dev, codemods)",
+    "cuts_estimate": 0,
+    "method": "I wrote a Node script with the TypeScript 5.9.3 compiler API. It walks the AST of every .ts/.tsx/.js/.mjs/.cjs file and finds static imports, re-exports, import-equals, literal dynamic import() and require(). It drops 'import type' declarations, imports whose named specifiers are all marked type, and 'export type' declarations. I used ts.transpileModule with default elision to confirm that each value import survives compilation, and all of them did. The tsconfig uses verbatimModuleSyntax, so types must be imported with 'import type'. I resolved relative specifiers by hand: explicit .ts, .js to .ts, and index files. I resolved the workspace packages date-fns, @date-fns/tz, @date-fns/utc and @date-fns/docs through their package.json exports to the src files. No specifier stayed unresolved. I excluded test.ts, test.tp.ts, tests.ts (vitest), test/ folders, .d.ts files and 399 generated files: the src/fp wrappers and the src/index.ts and locale/index.ts barrels. I ran iterative Tarjan SCC in Python and checked it on a toy graph with known cycles. I ran it with and without the generated files and with type edges added. By hand I checked startOfWeek, format, YearParser and Parser against grep, and I checked the 237 files with no dependencies for missed imports: all matches were in comments or type positions. The rubric counts only runtime imports between repository files.",
+    "knots": "I found no runtime knots. If type-only imports are counted, there is one 2-file cycle: pkgs/core/src/types.ts and pkgs/core/src/locale/types.ts import types from each other. The compiler removes both of these imports, so the rubric does not count them. There are two computed dynamic imports, which my static analysis cannot resolve. The first is docs/src/bin.ts, which loads a user config file. The second is scripts/build/localeSnapshots, which loads locale index files. Neither can close a cycle, because those config and locale files never import the scripts or bin.ts. With the generated fp wrappers and barrels added (1433 files, 3257 file-to-file edges), there are still zero cycles.",
+    "justification": "The source has 1034 files and 1699 file-to-file runtime edges. Dependencies flow one way: function modules use _lib helpers and toDate, and locales use locale/_lib builders. The scripts and examples depend on src, and src does not depend on them. The workspace packages (tz, utc, docs) also have no cycles between them. Tarjan found no runtime SCC larger than 1 file, also when I added the generated files. The only mutual dependency is between two type declaration files. It is type-only, so the rubric does not count it. A repository with no cycles gets 1.",
+    "confidence": "high"
+   },
+   {
+    "rating": 1,
+    "band": "clean",
+    "files_in_scope": 1022,
+    "connected_files": 772,
+    "cycle_files": 0,
+    "largest_cycle": 0,
+    "largest_cycle_where": "none: there is no runtime cycle in any package (core, tz, utc, docs, dev, scripts, examples)",
+    "cuts_estimate": 0,
+    "method": "I wrote my own extractor in Node with the TypeScript 5.9.3 compiler API. It builds one full ts.Program over all 1795 git-tracked JS and TS files (no .d.ts files; the repository has no Python), with allowJs on and verbatimModuleSyntax and isolatedModules off. Then it calls program.emit for each file, so the checker removes imports and re-exports of names that are used only as types. I walked the emitted JS for import, export-from, dynamic import() and require(). Relative specifiers resolve to the real runtime file, for example tz date/index.js and not index.d.ts. Workspace package names resolve through the \"exports\" map in each package.json. Scope removes 374 test files (test, tests and __tests__ folders, test.ts, test.tp.ts, tests.ts, tysts.ts, *.test.* and *.spec.*) and 399 generated files (fp/* and the src and locale barrels, which have a \"generated automatically\" header). I found SCCs with Tarjan and checked the result with a Kahn topological sort. I also checked the graph with generated files and tests added back, and a graph that counts type-only imports. For a hand check, I read format, tz index, tz date/index.js, addDays.tp, scripts/build/fp.ts and en-US. I also scanned all 237 files that have no dependencies for missed relative imports.",
+    "knots": "There are no runtime knots. Each function folder (for example addDays/index.ts) imports only lower-level helpers such as toDate, constructFrom and _lib/*. Locales import only their own _lib parts. The tz package goes one way: index, then tz, then date/index.js, then date/mini.js, then tzOffset. The only cycle anywhere is at type level: pkgs/core/src/types.ts and pkgs/core/src/locale/types.ts import each other with \"import type\". The rubric does not count that cycle. Also, types.ts imports constants with an inline \"type\" modifier only. The graph stays acyclic when I add back generated fp files, barrels and tests (1795 nodes, all sorted topologically). The longest dependency chain is 16 files.",
+    "justification": "I found no runtime cycles in 1022 in-scope files and 1676 internal import edges. The rubric says that a repository with no cycles gets a 1. The result is not fragile. It stays the same when I add generated files and tests, and when I use the verbatimModuleSyntax elision rules. The only cycle that exists at all is a 2-file cycle between the type files, and it uses only \"import type\", so the compiler removes it. Dependencies go one way: public functions, then shared helpers (toDate, constructFrom, _lib), then constants. Workspace packages import one another without any return edge. A hand check of sample files confirmed that the edges I counted are real value imports. The two imports that I dropped (an inline \"type\" import and a \"typeof import()\" in a type) are type-only.",
+    "confidence": "high"
+   }
+  ]
+ },
+ {
+  "repo": "vue-core",
+  "commit": "ea9e52ca",
+  "ratings": [
+   {
+    "rating": 6.5,
+    "band": "tangled in places",
+    "files_in_scope": 310,
+    "connected_files": 231,
+    "cycle_files": 93,
+    "largest_cycle": 59,
+    "largest_cycle_where": "packages/runtime-core (59 of its 65 src files, about 19.5k of 20.1k non-blank lines)",
+    "cuts_estimate": 54,
+    "method": "I wrote my own extractor in Node with the TypeScript 5.9.3 compiler API. Scope is 310 files: packages/*/src, the package entry shims, scripts, rollup and vitest configs, benchmarks, and packages-private (playground, template-explorer, vite-debug, with the script blocks of .vue files). I left out __tests__, *.spec.*, dts-test and dts-built-test. For each file, ts.transpileModule (isolatedModules) removes type-only imports. I then collected the import, export-from, dynamic import() and require() calls that remain. ts.resolveModuleName with the nearest tsconfig resolved them; the root paths map @vue/* to packages/*/src. Imports that resolve to node_modules, node: modules or dist were dropped. The graph has 1057 edges, and 263 files have at least one edge of either direction. I found cycles with Tarjan SCC. I estimated cuts with the Eades greedy order plus local search, and I checked the result is acyclic. A lower bound from edge-disjoint shortest cycles is 53, against 54 from the heuristic. I also checked two variants. First, without the barrel back-imports (import { version } from '.'), the largest cycle has 56 files and 51 cuts are needed. Second, without the imports of enums only (ReactiveFlags into shared), 88 files are in cycles. I checked edges by hand in Suspense.ts, compat/props.ts, renderSlot.ts, compat/componentFunctional.ts, component.ts, vnode.ts and toDisplayString.ts. None of the imports without a type marker were removed for being types only, because Vue marks type imports consistently.",
+    "knots": "1) runtime-core: almost the whole package is one cycle of 59 files and 309 file-to-file edges. component.ts, vnode.ts, renderer.ts, componentRenderContext.ts, warning.ts (which imports component.ts), apiCreateApp.ts, the compat/* files and the built-in components (Suspense, KeepAlive, Teleport, BaseTransition) all reach each other. apiCreateApp.ts and compat/global.ts also import the package barrel index.ts. Breaking it needs 39 to 40 cuts. 2) reactivity plus shared: 12 files. shared/toDisplayString.ts imports the ReactiveFlags enum from @vue/reactivity, and this is the only cycle between packages. Inside reactivity, reactive.ts and the handlers form a cycle, and effect.ts and dep.ts form another (5 and 2 files without the enum import). 3) compiler-ssr: 10 of 17 files. ssrCodegenTransform.ts and the transforms import each other (5 cuts). 4) server-renderer: 6 of 16 files, around render.ts, the helpers and internal.ts (2 cuts). 5) Three cycles of 2 files: compiler-sfc defineProps.ts and definePropsDestructure.ts, runtime-dom vShow.ts and style.ts, runtime-dom apiCustomElement.ts and index.ts. compiler-core, compiler-dom, shared and the tooling have no cycles.",
+    "justification": "The main runtime package, runtime-core, is effectively one knot. It holds 91% of its files and about 97% of its lines, and breaking it needs about 40 import changes. That is a planned refactor. compiler-ssr and server-renderer have moderate knots, and reactivity has small ones. But the packages are layered: the only cycle between packages is one import of an enum. compiler-core, compiler-dom, compiler-sfc, shared and the tooling are essentially clean. Overall, 35% of the connected files (48% of the connected lines) are in cycles, and about 54 cuts break all of them. A severe knot in one important package, with layering elsewhere, puts the repository at the top of \"tangled in places\", short of the 7 to 8 band.",
+    "confidence": "medium"
+   },
+   {
+    "rating": 6.5,
+    "band": "tangled in places",
+    "files_in_scope": 300,
+    "connected_files": 233,
+    "cycle_files": 93,
+    "largest_cycle": 59,
+    "largest_cycle_where": "packages/runtime-core/src. The SCC holds 59 of the 66 runtime-core files (89%), with 309 internal edges.",
+    "cuts_estimate": 55,
+    "method": "I wrote my own extractor in Node with the TypeScript 5.9.3 compiler API.\n\nScope: 300 files. These are the .ts/.tsx/.js/.mjs files outside __tests__, plus the script blocks of 11 .vue files. Scripts, configs, playgrounds and benchmarks are in scope. I left out .d.ts files, dts-test/*.test-d.ts and dist output.\n\nExtraction: ts.transpileModule (isolatedModules, ESNext) on each file, so that `import type`, `type` specifiers and names used only as types drop out. I then walked the output for import, re-export, dynamic import() and require(). For .vue files I kept every import that is not type-only.\n\nResolution: relative paths, the tsconfig paths (@vue/* to packages/*/src, vue to packages/vue/src) and the vue/* subpath entries. Third-party, node: and dist imports were external.\n\nAnalysis: Tarjan SCC. For the cuts, a greedy Eades ordering with local search gave an upper bound, and edge-disjoint shortest cycles gave a lower bound (54 to 55). I also ran sensitivity variants: without enum-only imports, which the build inlines, and without the two barrel `version` imports.\n\nHand checks:\n- vnode.ts imports isClassComponent and rawAttrsKey from component.ts, and component.ts imports isVNode from vnode.ts. This is a real runtime 2-cycle.\n- shared/toDisplayString.ts imports ReactiveFlags from @vue/reactivity.\n- The files with zero dependencies (compiler-core errors.ts and compat/compatConfig.ts, ssrRenderSuspense.ts, the benchmarks) have only `import type` internal imports.",
+    "knots": "1. runtime-core: one SCC of 59 of the 66 files (89%), with 309 edges and 40 to 41 cuts. The package has 32 mutual 2-cycles, for example component.ts with vnode.ts, renderer.ts, componentOptions.ts, componentProps.ts, componentSlots.ts, componentEmits.ts and warning.ts. It also has renderer.ts with hydration.ts, Suspense.ts, Teleport.ts and KeepAlive.ts, and compat/* with component.ts. apiCreateApp.ts and compat/global.ts import `version` from the barrel index.ts. If I remove compat/*, index.ts, warning.ts, errorHandling.ts, devtools.ts, hmr.ts and profiling.ts, a 31-file core knot still remains (component, renderer, vnode, scheduler, componentOptions, components/*, hydration).\n2. reactivity + shared: 12 files and 4 cuts. shared/toDisplayString.ts imports the ReactiveFlags enum, and this makes the only package-level cycle. Without the enum-only imports, the knot is 5 files (reactive.ts with baseHandlers.ts and collectionHandlers.ts) plus dep.ts with effect.ts.\n3. compiler-ssr: 10 of 17 files and 5 cuts. ssrCodegenTransform.ts and the transforms (ssrVIf, ssrVFor, ssrTransformElement, ssrTransformComponent, ssrTransformSlotOutlet) call each other.\n4. server-renderer: 6 of 16 files and 2 cuts (render.ts, internal.ts, helpers/ssrCompile.ts, ssrRender*).\n5. Three 2-file pairs: runtime-dom index.ts with apiCustomElement.ts, runtime-dom vShow.ts with style.ts, and compiler-sfc defineProps.ts with definePropsDestructure.ts.\ncompiler-core, compiler-dom and vue have no cycles.",
+    "justification": "The main runtime package is one knot. runtime-core has 59 of its 66 files in one SCC and needs about 40 import cuts. A 31-file core still remains when I remove the hub files. Smaller real knots are in compiler-ssr (59% of the package), server-renderer and reactivity. Together, 93 files are in cycles, and about 55 cuts break all of them. But most of the code is still layered. The package-level graph has no cycle, except one enum import that the build inlines. The compiler packages are acyclic. Two thirds of the connected files are outside all cycles. This puts the repository at the top of \"tangled in places\", near the 7 band.",
+    "confidence": "medium"
+   }
+  ]
+ },
+ {
+  "repo": "redux",
+  "commit": "82edd722",
+  "ratings": [
+   {
+    "rating": 1,
+    "band": "clean",
+    "files_in_scope": 97,
+    "connected_files": 80,
+    "cycle_files": 0,
+    "largest_cycle": 0,
+    "largest_cycle_where": "none (no runtime cycles). Largest type-only cycle: 3 files in website/plugins/remark-typescript-tools/transpileCodeblocks (excluded by the rubric).",
+    "cuts_estimate": 0,
+    "method": "I wrote a Node script with the TypeScript 5.9.3 compiler API, and a Python script for Tarjan's algorithm. The Node script makes one Program for each nearest tsconfig, with allowJs on and isolatedModules and verbatimModuleSyntax off. It emits each file in memory and runs ts.preProcessFile on the source and on the emitted JS. An import counts as runtime only if it is still in the emitted output, so the compiler's own type elision decides what is type-only. Specifiers resolve with ts.resolveModuleName and the nearest tsconfig. I mapped the Docusaurus @site alias to website/ by hand (6 edges). The scope is 97 files. I excluded 41 files: test/, *.spec.*, *.test.*, *.test-d.*, setupTests.*, .d.ts. In the examples, I treated imports of 'redux' as the npm package. On the runtime graph, 53 files import at least one repo file and 80 files touch an edge, with 97 edges. Tarjan found 0 SCCs. I checked the candidate back edges by hand.",
+    "knots": "There are no runtime knots. Two cycles exist only through type imports, and the rubric excludes them:\n- In examples/counter-ts, counterSlice.ts imports RootState and AppThunk from app/store.ts. Both names are type aliases used only in type positions, so the compiler removes the import. store.ts imports counterSlice at runtime.\n- In website/plugins/remark-typescript-tools/transpileCodeblocks, plugin.ts imports compiler.ts and postProcessing.ts at runtime. Both of those files use \"import type { VirtualFiles } from './plugin.js'\" back.\nThe redux core in src/ is strictly layered: index -> API modules -> utils, and the type files import only each other.",
+    "justification": "The extraction finds no runtime cycles among the 97 in-scope files. The core in src/ is a clean tree: index.ts imports createStore, combineReducers, bindActionCreators, applyMiddleware and compose. Those import only utils/*, and the types/* files are erased at compile time. The examples and the website code are small one-way trees. The only mutual imports are two small type-only loops, one in an example app and one in a docs build plugin. The TypeScript compiler removes both, so the rubric does not count them. Even if they counted, they would be cycles of 2 and 3 files in a corner, which is still the clean band. A repository with no cycles is a 1.",
+    "confidence": "high"
+   },
+   {
+    "rating": 1,
+    "band": "clean",
+    "files_in_scope": 97,
+    "connected_files": 82,
+    "cycle_files": 0,
+    "largest_cycle": 0,
+    "largest_cycle_where": "none; no runtime cycle exists. The largest type-only cycle has 3 files in website/plugins/remark-typescript-tools/transpileCodeblocks, and the rubric excludes it.",
+    "cuts_estimate": 0,
+    "method": "I wrote a Node script that uses TypeScript 5.9.3. It collects 97 in-scope TS and JS files under src, scripts, website, docs, examples and the root config files. It leaves out test/, *.spec.*, *.test.*, setupTests.* and .d.ts files. The script builds one ts.Program with allowJs, bundler resolution and path aliases (@internal/* to src/*, @site/* to website/*). It resolves a Docusaurus @theme/X import to website/src/theme only if a swizzled copy is there. It emits each file in memory, so the checker removes imports and re-exports that are used only as types. Then it walks the AST of the emitted output and collects import, export-from, require, require.resolve and dynamic import(). It resolves each specifier with ts.resolveModuleName. The bare 'redux' import in the examples counts as the npm package. A Python Tarjan SCC script (run with python3 -I) computes the cycles. I checked by hand that the dropped edges are type-only. These include counterSlice.ts importing RootState and AppThunk from store.ts, compiler.ts and postProcessing.ts with 'import type' from plugin.ts, and src/types/*. I also looked at several files with no internal dependencies and they import only third-party or node: modules.",
+    "knots": "The runtime graph has no knots. The core library src/ (17 files) is a strict tree: index.ts, then createStore, combineReducers, applyMiddleware and bindActionCreators, then utils/*. src/types/* is reached only through type-only imports. I found two cycles that exist only through type imports, and the rubric leaves both out:\n- In website/plugins/remark-typescript-tools/transpileCodeblocks, plugin.ts imports compiler.ts at runtime. compiler.ts and postProcessing.ts import plugin.ts only with 'import type'.\n- In examples/counter-ts, store.ts imports counterSlice.ts at runtime. counterSlice.ts imports RootState and AppThunk back from store.ts, and both are type aliases.\nEach example app and the website make separate acyclic trees.",
+    "justification": "The runtime import graph has 97 in-scope files and 99 distinct internal edges. 82 files have at least one internal dependency, and there are zero strongly connected components larger than one file. The core library in src/ is a strict one-way tree from index.ts through the API modules to utils/*. The type modules in src/types/ are connected only by type imports. The only cycles I found go through 'import type' or type-alias-only imports: a 3-file group in the website plugin and the usual store/slice pair in counter-ts. The compiler removes these imports, so they do not count. No import needs to be removed. Under the rubric, a repository with no cycles gets a 1.",
+    "confidence": "high"
+   }
+  ]
+ },
+ {
+  "repo": "eslint",
+  "commit": "5fb4d469",
+  "ratings": [
+   {
+    "rating": 1,
+    "band": "clean",
+    "files_in_scope": 480,
+    "connected_files": 275,
+    "cycle_files": 0,
+    "largest_cycle": 0,
+    "largest_cycle_where": "none: there is no runtime cycle anywhere in scope",
+    "cuts_estimate": 0,
+    "method": "I wrote my own Node extractor. It does a full TypeScript 5.9.3 AST walk of 480 files, which leaves out tests, *.test.*, packages/*/tests, 3 vendored docs polyfills and 2 autogenerated @eslint/js config files. It counts these imports: static import, export-from, require() of string literals at module level and inside functions (for example the lazy rule loaders in lib/rules/index.js), and dynamic import(). I added the 2 clear dynamic requires by hand: tools/internal-rules/index.js loads its sibling rule files, and bin/eslint.js loads messages/*.js. These were left out:\n- .d.ts files and JSDoc @typedef/@import type references, because they are type-only;\n- JSON files.\nResolution follows Node rules: relative paths, index files, the package.json main field for directories, and self-references to the workspace packages eslint, @eslint/js and eslint-config-eslint through their exports. The result is 739 internal edges. I ran my own Tarjan SCC in python3 -I. Cross-check: a grep for relative import strings found 1101 hits. All hits that the AST walk did not count are JSDoc type comments, plus 1 code comment. I hand-checked suppressions-service.js, no-unused-vars.js, fuzzer-runner.js and eslint-config-eslint/base.js.",
+    "knots": "There are no knots. The layering is strict: bin, cli and api go to eslint/eslint.js and eslint-helpers. These go to linter, config and services. These go to languages/js/source-code, shared and conf. config/default-config.js requires lib/rules/index.js, which lazy-loads 290+ rule files. The rules depend only on lib/rules/utils (mostly ast-utils), lib/shared and conf, and never on linter, config or eslint. The token-store cursor classes form a small DAG. Tools, docs and the packages/* code only consume lib. Nothing in lib imports them back.",
+    "justification": "The runtime import graph has 739 internal edges between 480 in-scope files, and it has no strongly connected component bigger than 1 file. The dependency direction is one way everywhere. The entry points go to the ESLint class, then to the linter and config, then to the source code, shared utilities and conf. The roughly 300 rules point only down, to the rule utils and shared code, and nothing below them points back up. The other references between lib files are JSDoc @typedef/@import comments, which are type-only and do not run. The rubric says that a repository with no cycles is 1.",
+    "confidence": "high"
+   },
+   {
+    "rating": 1,
+    "band": "clean",
+    "files_in_scope": 482,
+    "connected_files": 277,
+    "cycle_files": 0,
+    "largest_cycle": 0,
+    "largest_cycle_where": "none: the file-level graph has no strongly connected component larger than 1 file",
+    "cuts_estimate": 0,
+    "method": "Node script with the TypeScript 5.9.3 compiler API (createSourceFile plus a full AST walk). It reads every .js/.cjs/.mjs/.ts/.d.ts file that git tracks. Out of scope: tests/, fixtures, test folders inside packages, *.test.*, and 3 vendored docs polyfills. The walk counts require() and dynamic import() anywhere in a file, including inside functions, plus import and export-from statements. It drops import type and all .d.ts edges. Relative paths resolve to file, extension, index.js or package.json main. Self-references and workspace names (eslint, @eslint/js, eslint-config-eslint) resolve through package.json exports. I added computed loads by hand: bin to messages/*, eslint.js to formatters/*, Makefile to lib/rules/*, internal-rules/index to its siblings. Python Tarjan gave 0 SCCs. A Kahn sort put all 482 files in order, also with self-references, extras or type-only edges added or removed. A regex extraction with comments removed found no edge that the AST pass missed. Hand checks: linter.js, source-code.js, code-path-analyzer.js, vfile.js and rules that have no imports.",
+    "knots": "No file-level knots. Some directories depend on each other in both directions, but no files do. lib/languages/js/source-code/source-code.js imports lib/linter/code-path-analysis/*, and lib/linter/linter.js imports lib/languages/js/source-code. lib/linter/linter.js imports lib/services/*, and lib/services/processor-service.js imports lib/linter/vfile.js. The leaf files (code-path-analysis, vfile.js) do not import back, so no cycle forms. lib/rules/index.js loads 290+ rules through lazy require() calls inside functions. The rules import only lib/shared, conf and lib/rules/utils, so the graph is one-way.",
+    "justification": "The runtime import graph has 482 in-scope files and about 1,039 internal edges, and it has no cycles. My Tarjan pass and an independent Kahn sort both confirm this. It stays acyclic when I add type-only edges, drop self-references or drop the computed loads I added by hand. Dependencies flow one way: bin/tools/docs, then lib/eslint and cli, then config, linter and languages, then services, then rules, then shared and conf. Some directories depend on each other in both directions (languages and linter, linter and services), but these only reach leaf files that import nothing back. By the rubric, a repo with no cycles rates 1.",
+    "confidence": "high"
+   }
+  ]
+ }
+]
